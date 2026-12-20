@@ -14,9 +14,11 @@ const ORIGIN := Vector2(112, 56)  # 1056x616 grid centered; top/bottom 56px left
 const WAYPOINTS := [Vector2i(-1, 1), Vector2i(9, 1), Vector2i(9, 3), Vector2i(2, 3), Vector2i(2, 5), Vector2i(12, 5)]
 
 const TOWERS := {
-	"firewall":    {cost = 50,  radius = 1.4, dps = 14.0, cap = 3, color = Color(1, 0.55, 0.1)},
-	"ratelimiter": {cost = 80,  radius = 0.0, cd = 6.0, color = Color(0.3, 0.8, 1)},
-	"sandbox":     {cost = 120, radius = 1.8, dps = 18.0, trap = 4.0, color = Color(0.7, 0.4, 1)},
+	"firewall":    {name = "Firewall",     cost = 50,  radius = 1.4, dps = 14.0, cap = 3, color = Color(1, 0.55, 0.1)},
+	"ratelimiter": {name = "Rate Limiter", cost = 80,  radius = 0.0, cd = 6.0, color = Color(0.3, 0.8, 1)},
+	"sandbox":     {name = "Sandbox",      cost = 120, radius = 1.8, dps = 18.0, trap = 4.0, color = Color(0.7, 0.4, 1)},
+	# Honeypot: lures enemies back down the lane while they are in its zone, then springs for AoE + a commit bounty.
+	"honeypot":    {name = "Honeypot",     cost = 90,  radius = 1.9, cd = 9.0, pull = 58.0, dmg = 70.0, bounty = 6, color = Color(1, 0.45, 0.75)},
 }
 const ENEMIES := {
 	"bug":        {hp = 20.0,   speed = 60.0,  reward = 5,   dmg = 1,  r = 9.0,  color = Color(0.5, 1, 0.3)},
@@ -25,6 +27,7 @@ const ENEMIES := {
 	"boss":       {hp = 2400.0, speed = 22.0,  reward = 250, dmg = 10, r = 30.0, color = Color(1, 0.2, 0.3)},
 	"swarmlet":   {hp = 10.0,   speed = 70.0,  reward = 2,   dmg = 1,  r = 6.0,  color = Color(0.7, 1, 0.5)},
 	"dario":      {hp = 300.0,  speed = 38.0,  reward = 45,  dmg = 5,  r = 18.0, color = Color(0.95, 0.82, 0.7)},  # throws horses at the base
+	"jensin":     {hp = 1300.0, speed = 28.0,  reward = 180, dmg = 15, r = 26.0, color = Color(1.0, 0.72, 0.45)},  # GPU thief boss: steals GPUs (your HP)
 }
 # groups spawn in parallel: [type, count, seconds between spawns]
 const WAVES := [
@@ -32,7 +35,7 @@ const WAVES := [
 	{title = "WAVE 2 — THE SWARM GROWS", groups = [["bug", 14, 0.55], ["regression", 3, 1.5]]},
 	{title = "WAVE 3 — REGRESSIONS INCOMING", groups = [["regression", 10, 0.9], ["bug", 8, 0.6]]},
 	{title = "WAVE 4 — DEPENDENCY VAMPIRES & DARIO", groups = [["bug", 12, 0.5], ["regression", 6, 1.0], ["vampire", 2, 4.0], ["dario", 1, 0.0]]},
-	{title = "WAVE 5 — SUPPLY CHAIN ATTACK", groups = [["vampire", 4, 3.0], ["regression", 10, 0.8], ["bug", 16, 0.4], ["dario", 2, 7.0]]},
+	{title = "WAVE 5 — THE GPU THIEF", groups = [["vampire", 4, 3.0], ["regression", 10, 0.8], ["bug", 16, 0.4], ["dario", 2, 7.0], ["jensin", 1, 0.0]]},
 	{title = "WAVE 6 — THE CVE", groups = [["boss", 1, 0.0], ["bug", 20, 0.7], ["dario", 2, 8.0]]},
 ]
 
@@ -59,12 +62,21 @@ const HORSE_CD := 5.5           # Dario throws a horse this often
 const HORSE_FIRST := 2.2        # first throw after spawning
 const HORSE_TIME := 1.15        # seconds the horse spends in the air
 const HORSE_DMG := 5            # base damage when a horse lands
+const HONEYPOT_LINGER := 0.9      # seconds the lure keeps dragging after an enemy leaves the zone
+const GPU_STEAL_CD := 5.0         # Jensin sends a GPU chip this often
+const GPU_STEAL_FIRST := 2.5      # first theft after spawning
+const GPU_STEAL_DMG := 3          # GPUs (base HP) lost per landed chip
+const GPU_STEAL_HEAL := 25.0      # HP Jensin repairs per stolen GPU chip
+const GPU_STEAL_TIME := 0.75      # seconds the chip spends flying from the base to Jensin
+const HONEYPOT_CD_STEP := 0.8     # each honeypot level cuts its spring cooldown
+const HONEYPOT_MIN_CD := 2.5
 
 var path := PackedVector2Array()
 var path_cells := {}            # Vector2i -> true
 var towers := {}                # Vector2i -> tower dict
 var enemies := []               # enemy dicts
 var horses := []                # Dario's thrown horses in flight: {from, t, dur, dmg, spin}
+var steals := []                # Jensin's GPU chips in flight: {target, t, dur, dmg}
 var spawn_queue := []           # [time, type], sorted
 var wave := 0                   # number of waves started
 var wave_t := 0.0
@@ -124,6 +136,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_1: selected = "firewall"
 			KEY_2: selected = "ratelimiter"
 			KEY_3: selected = "sandbox"
+			KEY_4: selected = "honeypot"
 			KEY_N: authorize()
 			KEY_R: if over: restart()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
@@ -144,7 +157,7 @@ func click(c: Vector2i) -> void:
 	towers[c] = t
 	towers_built += 1
 	Events.tower_placed.emit(selected, t.pos)
-	if pending_t > 0:
+	if pending_t > 0 and selected != "honeypot":
 		flip(t)  # "the next tower you place is compromised"
 
 
@@ -179,7 +192,7 @@ func authorize() -> void:
 	tokens -= 1
 	Events.tokens_changed.emit(tokens)
 	for e in enemies:
-		if e.type == "boss":
+		if e.type == "boss" or e.type == "jensin":
 			damage(e, e.max * BOSS_NUKE_FRACTION)
 		else:
 			damage(e, e.hp)
@@ -187,6 +200,7 @@ func authorize() -> void:
 		if t.flipped:
 			hurt_tower(t, t.hp)
 	horses.clear()  # AUTHORIZE swats the horses out of the air too
+	steals.clear()  # ... and returns any GPU chips mid-flight to the base
 	Events.nuke_fired.emit()
 
 
@@ -210,7 +224,8 @@ func start_wave() -> void:
 
 
 func inject() -> void:
-	var pool := towers.values().filter(func(t): return not t.flipped)
+	# Flip pool is Firewall / Rate Limiter / Sandbox only (Decisions v1.1); Honeypots are bait, not trusted crew.
+	var pool := towers.values().filter(func(t): return not t.flipped and t.type != "honeypot")
 	if pool.is_empty():
 		pending_t = PENDING_TIME
 		Events.injection_pending.emit()
@@ -257,6 +272,7 @@ func step(dt: float) -> void:
 	update_towers(dt)
 	update_enemies(dt)
 	update_horses(dt)
+	update_steals(dt)
 	sweep(dt)
 	if in_wave and spawn_queue.is_empty() and enemies.is_empty() and not over:
 		in_wave = false
@@ -273,13 +289,15 @@ func spawn(type: String, parent = null) -> void:
 	var d: Dictionary = ENEMIES[type]
 	enemies.append({type = type, pos = parent.pos if parent else path[0], seg = parent.seg if parent else 1,
 		hp = d.hp, max = d.hp, slow_t = 0.0, trap_t = 0.0, emp_t = EMP_CD, brood_t = BROOD_CD,
-		horse_t = HORSE_FIRST + randf() * 1.0,
+		horse_t = HORSE_FIRST + randf() * 1.0, lure = 0.0, lure_t = 0.0,
+		steal_t = GPU_STEAL_FIRST + randf() * 1.0, stolen = 0,
 		t = randf() * TAU, acc = 0.0, held = false, alive = true})
 
 
 func update_towers(dt: float) -> void:
 	for e in enemies:
 		e.held = false
+		e.lure_t = maxf(e.lure_t - dt, 0.0)
 	for t in towers.values():
 		t.off_t = maxf(t.off_t - dt, 0.0)
 		t.pulse_t = maxf(t.pulse_t - dt, 0.0)
@@ -300,7 +318,7 @@ func update_towers(dt: float) -> void:
 				for e in enemies:
 					if e.alive and e.pos.distance_to(t.pos) <= r:
 						damage(e, d.dps * power * dt)
-						if held < d.cap + t.level - 1 and e.type != "boss":
+						if held < d.cap + t.level - 1 and e.type != "boss" and e.type != "jensin":
 							e.held = true  # capacity-limited so one firewall can't hold a whole wave
 							held += 1
 				var f = flipped_near(t.pos, r)
@@ -313,6 +331,25 @@ func update_towers(dt: float) -> void:
 					t.pulse_t = 0.4
 					for e in enemies:
 						e.slow_t = SLOW_TIME
+			"honeypot":
+				t.cd -= dt
+				var in_zone := 0
+				for e in enemies:
+					if e.alive and e.pos.distance_to(t.pos) <= r:
+						in_zone += 1
+						if e.type != "boss" and e.type != "jensin":  # bosses shrug off the lure (they still take the spring)
+							e.lure = maxf(e.lure, float(d.pull) * power)
+							e.lure_t = HONEYPOT_LINGER
+				if t.cd <= 0.0 and in_zone > 0:
+					t.cd = maxf(HONEYPOT_MIN_CD, float(d.cd) - HONEYPOT_CD_STEP * (t.level - 1))
+					t.pulse_t = 0.5
+					var hits := 0
+					for e in enemies:
+						if e.alive and e.pos.distance_to(t.pos) <= r:
+							damage(e, float(d.dmg) * power)
+							hits += 1
+					if hits > 0:
+						earn(int(d.bounty) * hits)  # bounty for every intruder caught in the trap
 			"sandbox":
 				var f = flipped_near(t.pos, r)
 				if f:  # trap-and-burn containment takes priority
@@ -351,6 +388,9 @@ func update_enemies(dt: float) -> void:
 			mult *= SLOW_MULT
 		if e.held or e.trap_t > 0:
 			mult = 0.0
+		if e.lure_t > 0.0 and e.lure > 0.0 and e.trap_t <= 0:
+			rewind(e, e.lure * dt)  # Honeypot: dragged back toward the start of the lane
+			mult = 0.0
 		for f in flipped:
 			if e.pos.distance_to(f.pos) <= FLIP_RADIUS:
 				mult *= 2.0
@@ -369,11 +409,17 @@ func update_enemies(dt: float) -> void:
 				e.brood_t = BROOD_CD
 				born.append(e)
 		elif e.type == "dario":
-			if e.trap_t <= 0.0:  # a trapped Dario can't wind up
+			if e.trap_t <= 0.0 and e.lure_t <= 0.0:  # a caged or reeled-in Dario can't wind up
 				e.horse_t -= dt
 				if e.horse_t <= 0:
 					e.horse_t = HORSE_CD
 					throw_horse(e)
+		elif e.type == "jensin":
+			if e.trap_t <= 0.0:  # caged: no GPUs for you
+				e.steal_t -= dt
+				if e.steal_t <= 0:
+					e.steal_t = GPU_STEAL_CD
+					steal_gpu(e)
 		advance(e, d.speed * mult * dt)
 		if e.seg >= path.size():
 			e.alive = false
@@ -398,6 +444,27 @@ func update_horses(dt: float) -> void:
 		j -= 1
 
 
+func steal_gpu(e: Dictionary) -> void:
+	# A GPU chip lifts off from the base and flies to Jensin. If it lands, the base loses
+	# GPUs (base HP) and Jensin repairs itself. Kill Jensin mid-flight and the theft fizzles.
+	steals.append({target = e, t = 0.0, dur = GPU_STEAL_TIME, dmg = GPU_STEAL_DMG})
+
+
+func update_steals(dt: float) -> void:
+	var j := steals.size() - 1
+	while j >= 0:
+		var h: Dictionary = steals[j]
+		h.t += dt
+		if h.t >= h.dur:
+			steals.remove_at(j)
+			var e = h.target
+			if e != null and e.alive:
+				e.hp = minf(e.max, e.hp + GPU_STEAL_HEAL)
+				e.stolen += 1
+				hurt_base(int(h.dmg))
+		j -= 1
+
+
 func advance(e: Dictionary, dist: float) -> void:
 	while dist > 0 and e.seg < path.size():
 		var to: Vector2 = path[e.seg]
@@ -408,6 +475,18 @@ func advance(e: Dictionary, dist: float) -> void:
 		e.pos = to
 		dist -= gap
 		e.seg += 1
+
+
+func rewind(e: Dictionary, dist: float) -> void:
+	while dist > 0 and e.seg > 0:
+		var to: Vector2 = path[e.seg - 1]
+		var gap: float = e.pos.distance_to(to)
+		if gap > dist:
+			e.pos = e.pos.move_toward(to, dist)
+			return
+		e.pos = to
+		dist -= gap
+		e.seg -= 1
 
 
 func sweep(dt: float) -> void:

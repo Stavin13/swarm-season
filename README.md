@@ -11,15 +11,19 @@ Open `game/project.godot` in Godot (team targets 4.8; verified on 4.5.1 too), pr
 godot --path game
 ```
 
+Your GPUs are your health (top-bar `GPUs N`). Enemies: bugs, regressions, vampires (EMP), **Dario** (throws horses at your GPUs), **Jensin** (GPU-thief boss: sends GPU chips flying out of your base), the CVE boss and its swarmlets.
+
 | Key | Action |
 |---|---|
-| `1` / `2` / `3` | pick Firewall / Rate Limiter / Sandbox |
+| `1` / `2` / `3` / `4` | pick Firewall / Rate Limiter / Sandbox / Honeypot |
 | Left click | build on a cell next to the lane, or upgrade a tower (max L3) |
-| `Q` | AUTHORIZE (150 commits + 1 approval) |
+| `Q` | AUTHORIZE (150 commits + 1 approval; deals 25% to bosses, swats horses & stolen GPU chips) |
 | `SPACE` | start the next wave |
 | `P` | pause |
 | `R` | restart after game over |
 | `F11` | fullscreen |
+
+Towers: **Firewall** (zone hold + burn), **Rate Limiter** (global slow pulse), **Sandbox** (traps one enemy, can cage a rogue tower), **Honeypot** (steals the spotlight: drags non-boss enemies back down the lane, then springs for AoE + commit bounty; never gets prompt-injected).
 
 Headless gameplay self-check:
 
@@ -28,7 +32,28 @@ godot --headless --path game res://tests/sim.tscn
 ```
 
 Dev flags for smoke runs (after `--`): `--autoplay`, `--speed=6`, `--screenshot=SECONDS`,
-`--skip-title`, `--hover=X,Y`, `--auto-restart`, `--quit-after-shot`, `--quit-at-end`.
+`--skip-title`, `--hover=X,Y`, `--spawn=TYPE`, `--auto-restart`, `--quit-after-shot`, `--quit-at-end`.
+
+## Play in the browser (localhost / itch.io)
+
+The Web preset in `game/export_presets.cfg` uses the standard Godot 4.5.1 web templates
+(standard editor, single-threaded variant, no COOP/COEP headers needed).
+
+```
+# export (any standard Godot 4.5.1 editor works; build output goes to ./build/web)
+godot --headless --path game --export-release "Web" ../build/web/index.html
+
+# run locally
+python -m http.server 8080 --bind 127.0.0.1 --directory build/web
+# open http://localhost:8080
+
+# itch.io: upload build/swarm-season-web.zip (index.html at the zip root)
+python -c "import shutil; shutil.make_archive('build/swarm-season-web','zip','build/web')"
+```
+
+On itch.io create an HTML5 project and upload that zip; set the viewport to 1280 x 720
+and enable "Fullscreen button". Desktop keeps Forward+ glow; the web build renders with
+Compatibility (WebGL2) without the bloom pass.
 
 ## Layout
 

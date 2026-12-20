@@ -52,6 +52,8 @@ var _time := 0.0
 var shake := 0.0
 var _kills := 0
 var _horses_seen := 0
+var _steals_seen := 0
+var _hp_pulse := {}             # honeypot cell -> last seen pulse_t
 var _waves_survived := 0
 var _injected := false
 var _contained := false
@@ -225,7 +227,7 @@ func _on_enemy_hit(pos: Vector2, dmg: int) -> void:
 func _on_enemy_killed(type: String, pos: Vector2) -> void:
 	_kills += 1
 	var col := _enemy_color(type)
-	var big := type == "boss"
+	var big := type == "boss" or type == "jensin"
 	var n := 34 if big else (10 if type == "swarmlet" else 17)
 	fx.burst(pos, col * Color(1.6, 1.6, 1.6, 1.0), n, 200.0, 3.0 if type == "swarmlet" else 5.0, 0.6)
 	fx.ring(pos, Color(col.r * 1.6, col.g * 1.6, col.b * 1.6, 0.8), 4.0, 26.0 + n, 0.3, 2.0)
@@ -392,7 +394,15 @@ func _autoplay_step(delta: float) -> void:
 		world.start_wave()
 		return
 	var defs: Dictionary = consts.get("TOWERS", {})
-	for type in ["firewall", "sandbox", "ratelimiter"]:
+	# Make sure the smoke bot tries the Honeypot early (one bait tower), then builds the usual mix.
+	var order := ["firewall", "honeypot", "sandbox", "ratelimiter"]
+	var honey_count := 0
+	for t in world.towers.values():
+		if t.type == "honeypot":
+			honey_count += 1
+	if honey_count == 0 and world.wave >= 2 and world.commits >= int((defs.get("honeypot", {}) as Dictionary).get("cost", 90)) + 20:
+		order = ["honeypot", "firewall", "sandbox", "ratelimiter"]
+	for type in order:
 		var cost := int((defs.get(type, {}) as Dictionary).get("cost", 0))
 		if world.commits < cost + 20:
 			continue
@@ -441,8 +451,39 @@ func _process(delta: float) -> void:
 		alarm_tint.color.a = move_toward(alarm_tint.color.a, 0.0, delta * 0.6)
 
 	_poll_horses()
+	_poll_steals()
+	_poll_honeypots()
 	_update_state(paused)
 	_update_info(playing)
+
+
+# Jensin's GPU chips lift off from the base and fly to her; call each theft out.
+func _poll_steals() -> void:
+	var cur: int = world.steals.size()
+	if cur > _steals_seen:
+		var bp := _base_pos()
+		for i in range(_steals_seen, cur):
+			fx.ring(bp, Color(1.6, 1.05, 0.35), 12, 110, 0.4, 3.0)
+			fx.burst(bp, Color(1.6, 1.05, 0.35), 14, 150, 4, 0.45)
+			fx.text(bp + Vector2(-64, -74), "GPU STOLEN!", Color(1.7, 1.05, 0.4), 17)
+			_sfx(&"lock", -2.0, 0.1)
+	_steals_seen = cur
+
+
+# A Honeypot "springs" when its pulse_t jumps up: add punch, ring and sound.
+func _poll_honeypots() -> void:
+	for t in world.towers.values():
+		if t.type != "honeypot":
+			continue
+		var prev: float = float(_hp_pulse.get(t.cell, 0.0))
+		var cur: float = float(t.pulse_t)
+		if cur > prev + 0.05:
+			var col := Color(1.0, 0.45, 0.75)
+			fx.burst(t.pos, Color(col.r * 1.6, col.g * 1.4, col.b * 1.6), 22, 190, 5, 0.5)
+			fx.text(t.pos + Vector2(-34, -44), "SPRUNG!", Color(1.6, 0.7, 1.2), 15)
+			shake = maxf(shake, 5.0)
+			_sfx(&"boom", -9.0, 0.1)
+		_hp_pulse[t.cell] = cur
 
 
 # World exposes its thrown horses read-only; announce each new throw.
@@ -471,7 +512,7 @@ func _update_state(paused: bool) -> void:
 	var blocked := paused or over
 
 	lbl_commits.text = "◆ %d commits" % commits
-	lbl_base.text = "MAIN %d" % maxi(0, hp)
+	lbl_base.text = "GPUs %d" % maxi(0, hp)
 	base_bar.max_value = 100
 	base_bar.value = hp
 	var fill := base_bar.get_theme_stylebox("fill") as StyleBoxFlat
@@ -527,7 +568,7 @@ func _hover_text() -> String:
 			if world.commits < cost:
 				return "Not enough commits for %s (%d)." % [String(sd.get("name", sel)), cost]
 			return "Placing %s (%d commits) — click to build." % [String(sd.get("name", sel)), cost]
-	return "1/2/3 tower · click near lane to build · click tower to upgrade · Q authorize · SPACE wave · P pause"
+	return "1/2/3/4 tower · click near lane to build · click tower to upgrade"
 
 
 # ======================= builders =======================
@@ -567,8 +608,8 @@ func _button(text: String, accent: Color, icon: Texture2D = null) -> Button:
 	b.add_theme_color_override("font_color", accent.lerp(Color.WHITE, 0.3))
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
 	b.add_theme_color_override("font_disabled_color", Color(0.4, 0.4, 0.45))
-	b.add_theme_font_size_override("font_size", 14)
-	b.add_theme_constant_override("icon_max_width", 26)
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_constant_override("icon_max_width", 24)
 	b.add_theme_constant_override("h_separation", 6)
 	b.pressed.connect(func() -> void: _sfx(&"click"))
 	return b
@@ -596,13 +637,13 @@ func _build_top() -> void:
 	top_bar.size = Vector2(1280, 44)
 	root.add_child(top_bar)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 24)
+	h.add_theme_constant_override("separation", 18)
 	top_bar.add_child(h)
 	lbl_commits = _label("◆ 0 commits", 18, GREEN)
 	h.add_child(lbl_commits)
 	var bb := HBoxContainer.new()
 	bb.add_theme_constant_override("separation", 8)
-	lbl_base = _label("MAIN 100", 16, Color.WHITE)
+	lbl_base = _label("GPUs 100", 16, Color.WHITE)
 	bb.add_child(lbl_base)
 	base_bar = ProgressBar.new()
 	base_bar.custom_minimum_size = Vector2(170, 14)
@@ -623,12 +664,12 @@ func _build_top() -> void:
 	h.add_child(lbl_wave)
 	lbl_tokens = _label("APPROVALS ●●○", 16, GOLD)
 	h.add_child(lbl_tokens)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(spacer)
-	var brand := _label("SWARM SEASON", 14, Color(0.6, 0.7, 0.8))
-	h.add_child(brand)
+	lbl_info = _label("", 12, Color(0.75, 0.85, 0.9))
+	lbl_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_info.max_lines_visible = 2
+	lbl_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(lbl_info)
 
 
 func _build_bottom() -> void:
@@ -646,27 +687,25 @@ func _build_bottom() -> void:
 		var cost := int((defs.get(type, {}) as Dictionary).get("cost", 0))
 		var accent := _tower_color(type)
 		var b := _button("[%s] %s %d" % [meta.hotkey, meta.name, cost], accent, FxAssets.tex(meta.icon))
-		b.custom_minimum_size = Vector2(176, 38)
+		b.custom_minimum_size = Vector2(158, 38)
 		b.toggle_mode = true
 		b.pressed.connect(func() -> void: Events.tower_selected.emit(type))
-		b.mouse_entered.connect(func() -> void: _set_info_preview("%s — cost %d commits. Click a cell next to the lane to build." % [meta.name, cost]))
+		b.mouse_entered.connect(func() -> void: _set_info_preview("%s  %s Cost %d commits." % [meta.name, meta.desc, cost]))
 		b.mouse_exited.connect(func() -> void: _clear_info_preview())
 		h.add_child(b)
 		tower_buttons[type] = b
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(spacer)
 	btn_authorize = _button("[Q] AUTHORIZE %d + 1●" % int(consts.get("AUTHORIZE_COST", 150)), GOLD, FxAssets.tex("icon_authorize.png"))
-	btn_authorize.custom_minimum_size = Vector2(224, 38)
+	btn_authorize.custom_minimum_size = Vector2(206, 38)
 	btn_authorize.pressed.connect(func() -> void: Events.authorize_pressed.emit())
-	btn_authorize.mouse_entered.connect(func() -> void: _set_info_preview("HUMAN APPROVER — kills every non-boss enemy, 25% to bosses, revokes injected towers."))
+	btn_authorize.mouse_entered.connect(func() -> void: _set_info_preview("HUMAN APPROVER — kills every non-boss enemy, 25% to bosses, revokes injected towers, swats horses + returns stolen GPU chips."))
 	btn_authorize.mouse_exited.connect(func() -> void: _clear_info_preview())
 	h.add_child(btn_authorize)
-	lbl_info = _label("", 12, Color(0.75, 0.85, 0.9))
-	lbl_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl_info.max_lines_visible = 2
-	lbl_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	h.add_child(lbl_info)
 	btn_wave = _button("[SPACE] START WAVE 1", GREEN)
-	btn_wave.custom_minimum_size = Vector2(178, 38)
+	btn_wave.custom_minimum_size = Vector2(172, 38)
 	btn_wave.pressed.connect(_on_wave_button)
 	h.add_child(btn_wave)
 
@@ -717,7 +756,7 @@ func _build_title() -> void:
 	var t := _label("SWARM SEASON", 72, Color(0.5, 1.6, 0.8))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var pitch := _label("You are the orchestrator agent. Defend main from the swarm.\nMid-game, one of your own trusted towers gets prompt-injected —\nvalid credentials, unverified authority.", 18, Color(0.8, 0.9, 1.0))
+	var pitch := _label("You are the orchestrator agent. Your GPUs are your health — defend them from the swarm.\nMid-game, one of your own trusted towers gets prompt-injected —\nvalid credentials, unverified authority.", 18, Color(0.8, 0.9, 1.0))
 	pitch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(pitch)
 	var gap := Control.new()
@@ -729,7 +768,7 @@ func _build_title() -> void:
 	start.add_theme_font_size_override("font_size", 20)
 	start.pressed.connect(_begin_game)
 	v.add_child(start)
-	var help := _label("1/2/3 pick tower · click a cell next to the lane to build · click a tower to upgrade\nQ authorize · SPACE next wave · P pause · F11 fullscreen", 14, Color(0.55, 0.65, 0.75))
+	var help := _label("1/2/3/4 pick tower · click a cell next to the lane to build · click a tower to upgrade\nQ authorize · SPACE next wave · P pause · F11 fullscreen", 14, Color(0.55, 0.65, 0.75))
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(help)
 
@@ -840,7 +879,8 @@ func _show_end(won: bool, commits_earned: int, towers_built: int, contained: boo
 	var inj := "not triggered"
 	if _injected:
 		inj = "CONTAINED ✓" if (contained or _contained) else "NOT CONTAINED ✗"
-	end_stats.text = "commits earned  %d\ntowers built  %d\nbugs squashed  %d\nwaves survived  %d\nprompt injection  %s" % [commits_earned, towers_built, _kills, _waves_survived, inj]
+	var gpus_left: int = maxi(0, world.base_hp) if (world and is_instance_valid(world)) else 0
+	end_stats.text = "commits earned  %d\ntowers built  %d\nenemies squashed  %d\nwaves survived  %d\nGPUs left  %d\nprompt injection  %s" % [commits_earned, towers_built, _kills, _waves_survived, gpus_left, inj]
 	end_panel.visible = true
 	end_panel.modulate.a = 0.0
 	create_tween().tween_property(end_panel, "modulate:a", 1.0, 0.6)

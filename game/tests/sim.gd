@@ -9,6 +9,8 @@ func _ready() -> void:
 	ok = check("zero towers: pending, next placed tower flips", pending()) and ok
 	ok = check("nuke deals 25% to boss, never kills it", boss_nuke()) and ok
 	ok = check("dario throws a horse that hits the base; authorize clears horses", dario()) and ok
+	ok = check("honeypot lures, springs for AoE + bounty, and stays out of the flip pool", honeypot()) and ok
+	ok = check("jensin steals GPUs (base HP), survives nuke, authorize clears steals", jensin()) and ok
 	print("SIM ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
 
@@ -97,6 +99,72 @@ func dario() -> bool:
 	var had_horse: bool = not w.horses.is_empty()
 	w.authorize()
 	var r: bool = landed and had_horse and w.horses.is_empty()
+	w.free()
+	return r
+
+
+func honeypot() -> bool:
+	var w := world()
+	w.commits = 200
+	w.selected = "honeypot"
+	w.click(Vector2i(3, 0))
+	var placed: bool = w.towers.size() == 1 and w.towers[Vector2i(3, 0)].type == "honeypot"
+	w.spawn("bug")
+	var t := 0.0
+	while not w.enemies.is_empty() and t < 30.0:
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+	var killed: bool = w.enemies.is_empty() and w.base_hp == 100
+	var earned_ok: bool = w.commits_earned == 11  # 6 bounty + 5 bug reward
+	# A Vampire survives the first spring: check that the lure drags it back down the lane.
+	w.spawn("vampire")
+	var lured := false
+	var pulled_back := false
+	var start_x := 0.0
+	t = 0.0
+	while t < 20.0 and not pulled_back:
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+		if not w.enemies.is_empty() and float(w.enemies[0].lure_t) > 0.0:
+			if not lured:
+				lured = true
+				start_x = w.enemies[0].pos.x
+			elif w.enemies[0].pos.x < start_x - 4.0:
+				pulled_back = true
+	var w2 := world()  # only honeypots on the board: the twist stays pending instead of flipping one
+	w2.commits = 999
+	w2.selected = "honeypot"
+	w2.click(Vector2i(3, 0))
+	w2.wave = 3
+	w2.start_wave()
+	var pending_ok: bool = w2.pending_t > 0.0 and not w2.twist_done
+	w2.click(Vector2i(5, 0))  # a honeypot placed during "pending" is bait, not a trusted tower
+	var no_flip: bool = not w2.towers[Vector2i(5, 0)].flipped and w2.pending_t > 0.0
+	w.free()
+	w2.free()
+	return placed and killed and earned_ok and lured and pulled_back and pending_ok and no_flip
+
+
+func jensin() -> bool:
+	var w := world()
+	var cmap: Dictionary = w.get_script().get_script_constant_map()
+	var dmg: int = int(cmap["GPU_STEAL_DMG"])
+	w.spawn("jensin")
+	var saw_steal := false
+	var t := 0.0
+	while w.base_hp == 100 and t < 10.0:
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+		if not w.steals.is_empty():
+			saw_steal = true
+	var landed: bool = saw_steal and w.base_hp == 100 - dmg
+	w.commits = 150
+	while w.steals.is_empty() and t < 25.0:  # wait for the next chip to lift off
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+	var had_chip: bool = not w.steals.is_empty()
+	w.authorize()
+	var r: bool = landed and had_chip and w.steals.is_empty() and w.enemies.size() == 1 and w.enemies[0].hp > 0.0
 	w.free()
 	return r
 

@@ -6,3 +6,6 @@
 bin/
 obj/
 *.user
+
+/build/
+game/build/

@@ -196,9 +196,28 @@ func _draw() -> void:
 	for e in enemies:
 		_draw_enemy(e)
 
-	# 6b. Dario's horses in flight.
+	# 6a. Honeypot tethers: show which enemies are being reeled in.
+	if not enemies.is_empty() and not towers.is_empty():
+		var honeys: Array = []
+		for tc: Vector2i in towers:
+			if towers[tc].type == "honeypot" and not towers[tc].flipped:
+				honeys.append(towers[tc])
+		if not honeys.is_empty():
+			for e in enemies:
+				if not e.alive or float(e.lure_t) <= 0.0 or float(e.trap_t) > 0.0:
+					continue
+				var ep: Vector2 = e.pos
+				var best: Dictionary = honeys[0]
+				for hp in honeys:
+					if ep.distance_squared_to(hp.pos) < ep.distance_squared_to(best.pos):
+						best = hp
+				draw_dashed_line(ep, best.pos, Color(1.0, 0.5, 0.8, 0.28 + 0.14 * sin(_t * 9.0 + ep.x * 0.05)), 2.0, 9.0)
+
+	# 6b. Dario's horses in flight + Jensin's stolen GPU chips flying from the base.
 	for h in world.horses:
 		_draw_horse(h, base_pos)
+	for h in world.steals:
+		_draw_steal(h, base_pos)
 
 	# 7. Ghost / hover feedback.
 	_draw_hover(cell)
@@ -266,6 +285,19 @@ func _draw_tower(t: Dictionary) -> void:
 		var tgt = t.target
 		if tgt != null and tgt.alive and t.trap_t > 0.0:
 			draw_line(pos, tgt.pos, Color(col.r, col.g, col.b, 0.55), 2.0)
+	if type == "honeypot" and not disabled:
+		var zone: float = float(td.get("radius", 1.9)) * cell * (1.0 + 0.15 * d)
+		var sonar := 0.5 + 0.5 * sin(_t * 4.0)
+		draw_arc(pos, zone * (0.5 + 0.12 * sonar), 0, TAU, 48, Color(col.r, col.g, col.b, 0.22 + 0.14 * sonar), 2.0)
+		var hcd_max: float = maxf(0.1, float(td.get("cd", 9.0)) - 0.8 * d)
+		var hfrac: float = clampf(1.0 - float(t.cd) / hcd_max, 0.0, 1.0)
+		draw_arc(pos, TOWER_DRAW * 0.5 + 2.0, -PI * 0.5, -PI * 0.5 + TAU * hfrac, 40, Color(col.r, col.g, col.b, 0.8), 2.5)
+		if t.pulse_t > 0.0:
+			# SPRUNG: shockwave out to the zone edge + flash fill.
+			var k: float = 1.0 - clampf(float(t.pulse_t) / 0.5, 0.0, 1.0)
+			var rad: float = 18.0 + (zone - 18.0) * (1.0 - pow(1.0 - k, 2.0))
+			draw_circle(pos, zone, Color(1.0, 0.45, 0.75, 0.20 * (1.0 - k)))
+			draw_arc(pos, maxf(rad, 18.0), 0, TAU, 64, Color(1.5, 0.6, 1.1, 1.0 - k), 5.0)
 
 
 func _shot_tracker(t: Dictionary) -> void:
@@ -293,17 +325,24 @@ func _draw_enemy(e: Dictionary) -> void:
 			p += Vector2(-dir.y, dir.x) * sin(float(e.t) * 8.0) * 14.0
 	elif type == "dario":
 		p.y += sin(float(e.t) * 7.0) * 2.5  # jaunty walk
+	elif type == "jensin":
+		p.y += sin(float(e.t) * 4.0) * 3.0  # menacing hover-walk
 
 	var mod := Color.WHITE
 	if e.slow_t > 0.0:
 		mod = Color(0.55, 1.25, 1.65)
 	elif e.held:
 		mod = Color(1.25, 1.05, 0.85)
+	if float(e.lure_t) > 0.0 and float(e.trap_t) <= 0.0:
+		mod = mod.lerp(Color(1.5, 0.9, 1.35), 0.5)
 	var tex: Texture2D = _enemy_tex.get(type)
 	# Soft colored glow under the sprite.
 	var col: Color = vis.color
 	draw_circle(p, size * 0.34, Color(col.r, col.g, col.b, 0.10))
-	_tex_size(tex, size, p, mod)
+	var sw: float = float(vis.get("w", size))
+	var sh: float = float(vis.get("h", size))
+	if tex:
+		draw_texture_rect(tex, Rect2(p - Vector2(sw, sh) * 0.5, Vector2(sw, sh)), false, mod)
 
 	if e.trap_t > 0.0:
 		# Sandbox cage.
@@ -323,19 +362,54 @@ func _draw_enemy(e: Dictionary) -> void:
 	elif type == "dario":
 		# Wind-up: a little horse hovers over his head just before he throws it.
 		var horse_t: float = e.horse_t
-		if horse_t < 0.95 and e.trap_t <= 0.0:
+		if horse_t < 0.95 and e.trap_t <= 0.0 and float(e.lure_t) <= 0.0:
 			var k: float = 1.0 - clampf(horse_t / 0.95, 0.0, 1.0)
 			draw_arc(p, size * 0.58, 0, TAU, 36, Color(1.0, 0.65, 0.3, 0.25 + 0.5 * k), 2.5)
 			if _horse_icon:
 				draw_texture_rect(_horse_icon, Rect2(p + Vector2(-22.0, -size * 0.5 - 14.0 - 28.0 + 4.0 * k), Vector2(44, 28)), false, Color(1, 1, 1, 0.55 + 0.45 * k))
+	elif type == "jensin":
+		# Wind-up: a GPU chip lifts off the base toward her; flash the chip in her hand.
+		var steal_t: float = e.steal_t
+		if steal_t < 0.9 and e.trap_t <= 0.0:
+			var k: float = 1.0 - clampf(steal_t / 0.9, 0.0, 1.0)
+			draw_arc(p, size * 0.52, 0, TAU, 40, Color(1.6, 1.05, 0.35, 0.25 + 0.55 * k), 3.0)
+			_draw_gpu_chip(p + Vector2(size * 0.36, -size * 0.30 - 4.0 * k), 10.0, 0.6 + 0.4 * k)
 
-	if float(e.hp) < float(e.max):
-		var w := clampf(size * 0.8, 26.0, 96.0)
+	var bar_w := clampf(size * 0.8, 26.0, 96.0)
+	if float(e.hp) < float(e.max) or type == "jensin":
 		var frac := clampf(float(e.hp) / float(e.max), 0.0, 1.0)
-		var top := p + Vector2(-w * 0.5, -size * 0.5 - 10.0)
-		draw_rect(Rect2(top, Vector2(w, 5)), Color(0.03, 0.04, 0.06, 0.9))
+		var top := p + Vector2(-bar_w * 0.5, -size * 0.5 - 10.0)
+		draw_rect(Rect2(top, Vector2(bar_w, 5)), Color(0.03, 0.04, 0.06, 0.9))
 		var hp_col := Color(0.35, 1.0, 0.5).lerp(Color(1.0, 0.25, 0.3), 1.0 - frac)
-		draw_rect(Rect2(top + Vector2(1, 1), Vector2((w - 2) * frac, 3)), hp_col)
+		draw_rect(Rect2(top + Vector2(1, 1), Vector2((bar_w - 2) * frac, 3)), hp_col)
+	if type == "jensin":
+		# Trophy counter: how many GPUs she has already lifted from the base.
+		_draw_gpu_chip(p + Vector2(-bar_w * 0.5 + 8.0, -size * 0.5 - 26.0), 8.0, 1.0)
+		draw_string(ThemeDB.fallback_font, p + Vector2(-bar_w * 0.5 + 21.0, -size * 0.5 - 21.0), "GPU x%d" % int(e.stolen), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1.6, 1.15, 0.5))
+
+
+func _draw_gpu_chip(pos: Vector2, half: float, alpha: float = 1.0) -> void:
+	# A little glowing GPU: dark die, gold package, three traces, green core.
+	var gold := Color(1.5, 1.05, 0.35, alpha)
+	draw_rect(Rect2(pos - Vector2(half, half), Vector2(half, half) * 2.0), Color(0.10, 0.08, 0.03, 0.92 * alpha))
+	draw_rect(Rect2(pos - Vector2(half, half), Vector2(half, half) * 2.0), gold, false, 2.0)
+	for i in 3:
+		var off := (i - 1) * half * 0.42
+		draw_line(pos + Vector2(-half * 0.55, off), pos + Vector2(half * 0.55, off), Color(1.4, 0.85, 0.25, 0.8 * alpha), 1.5)
+	draw_circle(pos, half * 0.26, Color(0.4, 1.0, 0.6, alpha))
+
+
+func _draw_steal(h: Dictionary, base_pos: Vector2) -> void:
+	var e = h.target
+	if e == null or not e.alive:
+		return
+	var k: float = clampf(float(h.t) / float(h.dur), 0.0, 1.0)
+	var tpos: Vector2 = e.pos
+	var pos := base_pos.lerp(tpos, k) + Vector2(0.0, -sin(k * PI) * 46.0)
+	draw_line(pos, pos.lerp(base_pos, 0.3), Color(1.4, 1.0, 0.4, 0.55), 2.5)
+	_draw_gpu_chip(pos, 11.0, 1.0)
+	draw_arc(pos, 18.0 + 4.0 * sin(_t * 14.0), 0, TAU, 24, Color(1.5, 1.0, 0.4, 0.45), 2.0)
+	draw_arc(base_pos, 44.0 + 8.0 * sin(_t * 10.0), 0, TAU, 28, Color(1.5, 1.0, 0.4, 0.3 + 0.3 * k), 2.5)
 
 
 func _draw_horse(h: Dictionary, base_pos: Vector2) -> void:
