@@ -20,14 +20,15 @@ Code can drive everything). dotnet 10 SDK confirmed on this machine.
 ## THE GAME (unchanged from the HTML spec)
 Same design, same twist, same demo arc:
 - You = the orchestrator agent. Waves of bugs attack the main
-  branch. Towers: FIREWALL (lane DoT), RATE LIMITER (slow pulse),
-  SANDBOX (trap one enemy), APPROVER (nuke, consumes approval
-  tokens).
+  branch. Towers: FIREWALL (zone DoT), RATE LIMITER (slow pulse),
+  SANDBOX (trap one enemy). APPROVER = HUD ability
+  (Decisions 1).
 - Enemies: BUG SWARM (slow chaff), REGRESSION (fast zigzag),
-  DEPENDENCY VAMPIRE (drains towers), CVE BOSS (final).
+  DEPENDENCY VAMPIRE (EMP pulse disables towers), CVE
+  BOSS (final).
 - THE TWIST: wave 4 — one placed tower flips (prompt injection):
   turns red, stops firing, opens its lane, damages your base.
-  Contain with the Approver nuke or trap-and-burn. Banner:
+  Contain with the AUTHORIZE ability or trap-and-burn. Banner:
   "PROMPT INJECTION DETECTED — a trusted tower turned."
 - Currency = commits. 6 waves, win/lose screens, restart.
 
