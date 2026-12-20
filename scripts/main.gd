@@ -164,6 +164,10 @@ func load_level(path: String) -> void:
 	level_path = path
 	level = ps.instantiate() as Level
 	world.add_child(level)
+	if not level.has_route():
+		push_error("Level %s is broken: %s" % [path, level.route_error])
+		show_title()
+		return
 	slots = level.get_slots()
 	slot_taken.clear()
 	slot_taken.resize(slots.size())

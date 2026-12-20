@@ -1,9 +1,15 @@
 extends SceneTree
-## Regenerates res://scenes/levels/level_01.tscn (the reference level).
+## Regenerates res://scenes/levels/level_01.tscn from tools/level_01.txt (ASCII map).
 ## Run: godot --headless --script res://tools/build_level_01.gd
-## Level designers: you don't need this — edit the .tscn in the editor.
+## Level designers: you don't need this — paint levels in the editor.
+## ASCII legend: . ground   # lane   S spawn   B base   o build pad
+##               x server rack   * random deco   ! hazard plate
+
+const MAP_FILE := "res://tools/level_01.txt"
+const OUT := "res://scenes/levels/level_01.tscn"
 
 func _init() -> void:
+	seed(2026)
 	var lvl := Node2D.new()
 	lvl.name = "Level01"
 	lvl.set_script(load("res://scripts/level.gd"))
@@ -12,48 +18,20 @@ func _init() -> void:
 	lvl.set("starting_commits", 120)
 	lvl.set("twist_wave", 4)
 
-	var path := Path2D.new()
-	path.name = "Path"
-	var c := Curve2D.new()
-	c.bake_interval = 4.0
-	var R := 45.0
-	c.add_point(Vector2(-40, 150))
-	c.add_point(Vector2(940, 150), Vector2.ZERO, Vector2(R, 0))
-	c.add_point(Vector2(1000, 210), Vector2(0, -R))
-	c.add_point(Vector2(1000, 285), Vector2.ZERO, Vector2(0, R))
-	c.add_point(Vector2(940, 345), Vector2(R, 0))
-	c.add_point(Vector2(340, 345), Vector2.ZERO, Vector2(-R, 0))
-	c.add_point(Vector2(280, 405), Vector2(0, -R))
-	c.add_point(Vector2(280, 480), Vector2.ZERO, Vector2(0, R))
-	c.add_point(Vector2(340, 540), Vector2(-R, 0))
-	c.add_point(Vector2(1130, 540))
-	path.curve = c
-	lvl.add_child(path)
-	path.owner = lvl
+	var map := TileMapLayer.new()
+	map.name = "Map"
+	map.tile_set = load("res://assets/tiles/tileset.tres")
+	map.scale = Vector2(3, 3)
+	map.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lvl.add_child(map)
+	map.owner = lvl
+	var rows := FileAccess.get_file_as_string(MAP_FILE).strip_edges(false, true).split("\n")
+	for y in rows.size():
+		var row := rows[y].strip_edges(false, true)
+		for x in row.length():
+			map.set_cell(Vector2i(x, y), 0, _atlas_for(row[x]))
 
-	var holder := Node2D.new()
-	holder.name = "BuildSlots"
-	lvl.add_child(holder)
-	holder.owner = lvl
-	var pts := [
-		Vector2(300, 95), Vector2(650, 95),
-		Vector2(180, 205), Vector2(460, 205), Vector2(740, 205),
-		Vector2(320, 290), Vector2(600, 290), Vector2(880, 290),
-		Vector2(480, 400), Vector2(760, 400),
-		Vector2(620, 485), Vector2(900, 485),
-		Vector2(460, 600), Vector2(800, 600), Vector2(1060, 600),
-		Vector2(1075, 248), Vector2(200, 442), Vector2(1050, 400),
-	]
-	var i := 0
-	for p in pts:
-		var m := Marker2D.new()
-		m.name = "Slot%02d" % i
-		m.position = p
-		holder.add_child(m)
-		m.owner = lvl
-		i += 1
-
-	var B := 0  # Defs.EnemyKind.BUG
+	var B := 0
 	var RG := 1
 	var V := 2
 	var BOSS := 3
@@ -69,15 +47,29 @@ func _init() -> void:
 
 	var ps := PackedScene.new()
 	var err := ps.pack(lvl)
-	if err != OK:
-		push_error("pack failed %d" % err)
-		quit(1)
-		return
-	DirAccess.make_dir_recursive_absolute("res://scenes/levels")
-	err = ResourceSaver.save(ps, "res://scenes/levels/level_01.tscn")
-	print("saved level_01.tscn err=", err)
+	if err == OK:
+		DirAccess.make_dir_recursive_absolute("res://scenes/levels")
+		err = ResourceSaver.save(ps, OUT)
+	print("saved ", OUT, " err=", err)
 	lvl.free()
-	quit(0 if err == OK else 1)
+	quit(err)
+
+
+func _atlas_for(ch: String) -> Vector2i:
+	match ch:
+		"#": return Vector2i(7, 2)  # any lane tile; the level auto-connects them
+		"S": return Vector2i(1, 3)
+		"B": return Vector2i(2, 3)
+		"o": return Vector2i(0, 3)
+		"x": return Vector2i(3, 3)
+		"!": return Vector2i(7, 3)
+		"*": return [Vector2i(6, 0), Vector2i(7, 0), Vector2i(5, 3), Vector2i(4, 3)].pick_random()
+	var r := randf()
+	if r < 0.05:
+		return Vector2i(6, 3)
+	if r < 0.08:
+		return [Vector2i(4, 0), Vector2i(5, 0)].pick_random()
+	return Vector2i(randi() % 4, 0)
 
 
 func _wave(banner: String, bonus: int, hp_mult: float, groups: Array) -> WaveData:

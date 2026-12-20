@@ -55,6 +55,6 @@ func _draw() -> void:
 			var y := _heads[c] - k * 16.0
 			if y < 0 or y > 720:
 				continue
-			var a := (1.0 - float(k) / TRAIL) * 0.16
-			var col := Color(0.3, 1.0, 0.5, a) if k > 0 else Color(0.7, 1.0, 0.8, 0.3)
+			var a := (1.0 - float(k) / TRAIL) * 0.09
+			var col := Color(0.3, 1.0, 0.5, a) if k > 0 else Color(0.7, 1.0, 0.8, 0.18)
 			draw_char(_font, Vector2(x, y), GLYPHS[_chars[c][k]], 13, col)

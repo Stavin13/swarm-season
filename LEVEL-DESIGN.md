@@ -5,17 +5,40 @@ Play: **F5** (title screen lists every level). Play the open level only: **F6**.
 
 ## Make a new level
 1. In the FileSystem dock, right-click `scenes/levels/level_01.tscn` → **Duplicate** → `level_02.tscn`.
-   Every `.tscn` in `scenes/levels/` shows up automatically on the title screen (sorted by filename).
-2. Open it. The root node (`Level`) shows everything live in the editor: ground, lane, slots, base,
-   SPAWN marker, direction arrows, and the yellow **PLAYFIELD** box (the HUD covers everything outside it,
-   y 44–644).
+   Every `.tscn` in `scenes/levels/` shows up on the title screen automatically (sorted by filename).
+2. Open it and select the **Map** node (a TileMapLayer). The TileMap panel opens at the bottom. Paint with the
+   tiles from `assets/tiles/tileset.tres`.
+3. The editor overlay shows the traced enemy route (arrows), SPAWN/BASE labels, pad numbers, and the yellow
+   **PLAYFIELD** box (the HUD covers everything outside it: one row at the top, ~1.5 rows at the bottom).
+   If the level is broken, a red **LEVEL ERROR** bar tells you why.
 
-## The three things you edit
-| Node / place | What it controls |
+## Painting rules (the tiles ARE the gameplay)
+The grid is 16 px art at 3× scale, so each cell is 48 px. The screen is 27 × 15 cells, and rows 1–12 are fully playable.
+
+| Tile (atlas position) | Meaning |
 |---|---|
-| `Path` (Path2D) | The single enemy route. Select it and use the curve tools in the toolbar (add/move points, drag the handles to round corners). **First point = spawn** (put it just off-screen), **last point = base**. |
-| `BuildSlots` (Node2D) | Each `Marker2D` child is a tower slot. Duplicate one (Ctrl+D) and drag it. Slot numbers show in the editor. Firewalls cover 85 px around them, so put slots ~50–60 px from the lane centre if you want Firewalls there. |
-| Root `Level` Inspector | Name, briefing, economy, twist wave, look, and **Waves**. |
+| Lane (rows 1–2, any of the 16) | The enemy route. **Paint with any lane tile.** They auto-connect into the right straight, corner or T piece. |
+| Spawn portal (red, row 3 col 1) | Where enemies enter. Exactly **one** per level. Put it at the screen edge, touching a lane. |
+| Base pad (green, row 3 col 2) | What enemies attack (the base core is drawn on it). Exactly **one**, at the end of a lane. |
+| Build pad (cyan brackets, row 3 col 0) | A tower slot. Put pads next to the lane: Firewalls burn 85 px around them (~1.8 cells). |
+| Ground / chip / vent / rack / cable / LEDs / hazard | Decoration only. Nothing can be built there. |
+
+The route is the **shortest** lane path from spawn to base. Branches and loops are allowed, but enemies only walk
+the shortest route, so a dead-end branch is pure decoration.
+
+Ground variety: in the TileMap panel, select several ground tiles and enable **Place Random Tile** (dice icon)
+to scatter them.
+
+## Editing the art (Aseprite)
+- Source: `assets/aseprite/tiles.aseprite` (8×4 grid of 16 px tiles). Edit it, then **File → Export As**
+  `assets/textures/tiles/tileset.png`. Keep the layout: rows 1–2 are the lane pieces, indexed by
+  connection mask N=1 E=2 S=4 W=8 (tile index = mask, 8 per row).
+- Or regenerate the whole procedural set:
+  `D:/Tech/Aseprite/aseprite.exe -b --script-param root=D:/Projects/swarm-season --script tools/aseprite/make_tiles.lua`
+- You only need `godot --headless --script res://tools/build_tileset.gd` if you change which tile means what
+  (the `kind` custom data: `lane` / `spawn` / `base` / `pad` / `ground` / `deco`). You can also edit it in the TileSet editor.
+- `tools/level_01.txt` is level 1 as an ASCII map (`tools/build_level_01.gd` rebuilds it). This is optional,
+  for people who like typing maps.
 
 ## Inspector fields (root node)
 - **level_name / briefing** — title-screen name and the subtitle under the opening banner.
@@ -48,7 +71,7 @@ Sandbox 120 (150 px, traps one enemy 4 s). AUTHORIZE = 150 commits + 1 approval.
 - The bot is dumb. If it wins with lots of HP left, your level is too easy.
 
 ## Design tips
-- Long lanes with switchbacks make one slot cover the lane twice (great Firewall spots = interesting choices).
+- Switchbacks two cells apart let one pad cover both lanes (prime Firewall spots = interesting choices).
 - Put the twist on a wave where the player has 3–5 towers, so the flip hurts but they can still contain it.
 - Vampires near clusters of slots punish turtling. Spawn them with a `delay` so they arrive mid-wave.
 - Keep the boss wave survivable without AUTHORIZE, but make AUTHORIZE feel great.

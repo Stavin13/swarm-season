@@ -1,198 +1,139 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=25 format=4]
 
-[ext_resource type="Script" path="res://scripts/level.gd" id="1_2djvx"]
-[ext_resource type="Script" path="res://scripts/wave_data.gd" id="2_uvc87"]
-[ext_resource type="Script" path="res://scripts/spawn_group.gd" id="3_qdh5e"]
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_uvc87"]
+[ext_resource type="Script" path="res://scripts/wave_data.gd" id="2_qdh5e"]
+[ext_resource type="Script" path="res://scripts/spawn_group.gd" id="3_50wog"]
+[ext_resource type="TileSet" path="res://assets/tiles/tileset.tres" id="4_1ey3t"]
 
-[sub_resource type="Resource" id="Resource_50wog"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_t0hvh"]
+script = ExtResource("3_50wog")
 count = 8
 interval = 1.1
 
-[sub_resource type="Resource" id="Resource_1ey3t"]
-script = ExtResource("2_uvc87")
+[sub_resource type="Resource" id="Resource_kfebt"]
+script = ExtResource("2_qdh5e")
 banner = "BUG SWARM — the chaff"
 clear_bonus = 30
-groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_50wog")])
+groups = Array[ExtResource("3_50wog")]([SubResource("Resource_t0hvh")])
 
-[sub_resource type="Resource" id="Resource_t0hvh"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_r72dd"]
+script = ExtResource("3_50wog")
 count = 14
 interval = 0.75
 
-[sub_resource type="Resource" id="Resource_kfebt"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_ijn0p"]
+script = ExtResource("3_50wog")
 enemy = 1
 count = 3
 interval = 1.5
 delay = 7.0
 
-[sub_resource type="Resource" id="Resource_r72dd"]
-script = ExtResource("2_uvc87")
+[sub_resource type="Resource" id="Resource_jmes4"]
+script = ExtResource("2_qdh5e")
 banner = "more bugs, and something fast"
-groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_t0hvh"), SubResource("Resource_kfebt")])
+groups = Array[ExtResource("3_50wog")]([SubResource("Resource_r72dd"), SubResource("Resource_ijn0p")])
 
-[sub_resource type="Resource" id="Resource_ijn0p"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_tyxjt"]
+script = ExtResource("3_50wog")
 enemy = 1
 count = 10
 interval = 0.9
 
-[sub_resource type="Resource" id="Resource_jmes4"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_07lms"]
+script = ExtResource("3_50wog")
 count = 12
 interval = 0.6
 delay = 3.0
 
-[sub_resource type="Resource" id="Resource_tyxjt"]
-script = ExtResource("2_uvc87")
+[sub_resource type="Resource" id="Resource_gi8m4"]
+script = ExtResource("2_qdh5e")
 banner = "REGRESSIONS INCOMING"
 clear_bonus = 50
-groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_ijn0p"), SubResource("Resource_jmes4")])
+groups = Array[ExtResource("3_50wog")]([SubResource("Resource_tyxjt"), SubResource("Resource_07lms")])
 
-[sub_resource type="Resource" id="Resource_07lms"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_cwffn"]
+script = ExtResource("3_50wog")
 count = 14
 interval = 0.6
 
-[sub_resource type="Resource" id="Resource_gi8m4"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_e6lid"]
+script = ExtResource("3_50wog")
 enemy = 1
 count = 6
 delay = 4.0
 
-[sub_resource type="Resource" id="Resource_cwffn"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_3g50r"]
+script = ExtResource("3_50wog")
 enemy = 2
 count = 1
 delay = 8.0
 
-[sub_resource type="Resource" id="Resource_e6lid"]
-script = ExtResource("2_uvc87")
+[sub_resource type="Resource" id="Resource_iu1m7"]
+script = ExtResource("2_qdh5e")
 banner = "a DEPENDENCY VAMPIRE joins"
 clear_bonus = 60
 hp_mult = 1.1
-groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_07lms"), SubResource("Resource_gi8m4"), SubResource("Resource_cwffn")])
+groups = Array[ExtResource("3_50wog")]([SubResource("Resource_cwffn"), SubResource("Resource_e6lid"), SubResource("Resource_3g50r")])
 
-[sub_resource type="Resource" id="Resource_3g50r"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_cywot"]
+script = ExtResource("3_50wog")
 enemy = 2
 count = 2
 interval = 6.0
 delay = 2.0
 
-[sub_resource type="Resource" id="Resource_iu1m7"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_vrcmr"]
+script = ExtResource("3_50wog")
 enemy = 1
 count = 12
 interval = 0.7
 
-[sub_resource type="Resource" id="Resource_cywot"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_svp4f"]
+script = ExtResource("3_50wog")
 count = 18
 interval = 0.45
 delay = 5.0
 
-[sub_resource type="Resource" id="Resource_vrcmr"]
-script = ExtResource("2_uvc87")
+[sub_resource type="Resource" id="Resource_1b0o8"]
+script = ExtResource("2_qdh5e")
 banner = "supply-chain pressure"
 clear_bonus = 70
 hp_mult = 1.2
-groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_3g50r"), SubResource("Resource_iu1m7"), SubResource("Resource_cywot")])
+groups = Array[ExtResource("3_50wog")]([SubResource("Resource_cywot"), SubResource("Resource_vrcmr"), SubResource("Resource_svp4f")])
 
-[sub_resource type="Resource" id="Resource_svp4f"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_w4kkx"]
+script = ExtResource("3_50wog")
 enemy = 3
 count = 1
 delay = 2.0
 
-[sub_resource type="Resource" id="Resource_1b0o8"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_mhiu8"]
+script = ExtResource("3_50wog")
 count = 20
 interval = 0.6
 
-[sub_resource type="Resource" id="Resource_w4kkx"]
-script = ExtResource("3_qdh5e")
+[sub_resource type="Resource" id="Resource_lswbx"]
+script = ExtResource("3_50wog")
 enemy = 1
 count = 8
 interval = 1.2
 delay = 10.0
 
-[sub_resource type="Resource" id="Resource_mhiu8"]
-script = ExtResource("2_uvc87")
+[sub_resource type="Resource" id="Resource_uujh0"]
+script = ExtResource("2_qdh5e")
 banner = "FINAL — the CVE Boss"
 clear_bonus = 0
 hp_mult = 1.25
-groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_svp4f"), SubResource("Resource_1b0o8"), SubResource("Resource_w4kkx")])
-
-[sub_resource type="Curve2D" id="Curve2D_lswbx"]
-bake_interval = 4.0
-_data = {
-"points": PackedVector2Array(0, 0, 0, 0, -40, 150, 0, 0, 45, 0, 940, 150, 0, -45, 0, 0, 1000, 210, 0, 0, 0, 45, 1000, 285, 45, 0, 0, 0, 940, 345, 0, 0, -45, 0, 340, 345, 0, -45, 0, 0, 280, 405, 0, 0, 0, 45, 280, 480, -45, 0, 0, 0, 340, 540, 0, 0, 0, 0, 1130, 540)
-}
-point_count = 10
+groups = Array[ExtResource("3_50wog")]([SubResource("Resource_w4kkx"), SubResource("Resource_mhiu8"), SubResource("Resource_lswbx")])
 
 [node name="Level01" type="Node2D"]
-script = ExtResource("1_2djvx")
+script = ExtResource("1_uvc87")
 level_name = "Level 1 — Main Branch"
 briefing = "Build Firewalls next to the lane. Wave 4 will test your trust."
-waves = Array[ExtResource("2_uvc87")]([SubResource("Resource_1ey3t"), SubResource("Resource_r72dd"), SubResource("Resource_tyxjt"), SubResource("Resource_e6lid"), SubResource("Resource_vrcmr"), SubResource("Resource_mhiu8")])
+waves = Array[ExtResource("2_qdh5e")]([SubResource("Resource_kfebt"), SubResource("Resource_jmes4"), SubResource("Resource_gi8m4"), SubResource("Resource_iu1m7"), SubResource("Resource_1b0o8"), SubResource("Resource_uujh0")])
 
-[node name="Path" type="Path2D" parent="."]
-curve = SubResource("Curve2D_lswbx")
-
-[node name="BuildSlots" type="Node2D" parent="."]
-
-[node name="Slot00" type="Marker2D" parent="BuildSlots"]
-position = Vector2(300, 95)
-
-[node name="Slot01" type="Marker2D" parent="BuildSlots"]
-position = Vector2(650, 95)
-
-[node name="Slot02" type="Marker2D" parent="BuildSlots"]
-position = Vector2(180, 205)
-
-[node name="Slot03" type="Marker2D" parent="BuildSlots"]
-position = Vector2(460, 205)
-
-[node name="Slot04" type="Marker2D" parent="BuildSlots"]
-position = Vector2(740, 205)
-
-[node name="Slot05" type="Marker2D" parent="BuildSlots"]
-position = Vector2(320, 290)
-
-[node name="Slot06" type="Marker2D" parent="BuildSlots"]
-position = Vector2(600, 290)
-
-[node name="Slot07" type="Marker2D" parent="BuildSlots"]
-position = Vector2(880, 290)
-
-[node name="Slot08" type="Marker2D" parent="BuildSlots"]
-position = Vector2(480, 400)
-
-[node name="Slot09" type="Marker2D" parent="BuildSlots"]
-position = Vector2(760, 400)
-
-[node name="Slot10" type="Marker2D" parent="BuildSlots"]
-position = Vector2(620, 485)
-
-[node name="Slot11" type="Marker2D" parent="BuildSlots"]
-position = Vector2(900, 485)
-
-[node name="Slot12" type="Marker2D" parent="BuildSlots"]
-position = Vector2(460, 600)
-
-[node name="Slot13" type="Marker2D" parent="BuildSlots"]
-position = Vector2(800, 600)
-
-[node name="Slot14" type="Marker2D" parent="BuildSlots"]
-position = Vector2(1060, 600)
-
-[node name="Slot15" type="Marker2D" parent="BuildSlots"]
-position = Vector2(1075, 248)
-
-[node name="Slot16" type="Marker2D" parent="BuildSlots"]
-position = Vector2(200, 442)
-
-[node name="Slot17" type="Marker2D" parent="BuildSlots"]
-position = Vector2(1050, 400)
+[node name="Map" type="TileMapLayer" parent="."]
+texture_filter = 1
+scale = Vector2(3, 3)
+tile_map_data = PackedByteArray("AAAAAAAAAAACAAAAAAABAAAAAAADAAAAAAACAAAAAAAAAAAAAAADAAAAAAABAAAAAAAEAAAAAAADAAAAAAAFAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAHAAAAAAAGAAMAAAAIAAAAAAABAAAAAAAJAAAAAAABAAAAAAAKAAAAAAACAAAAAAALAAAAAAADAAAAAAAMAAAAAAAGAAMAAAANAAAAAAABAAAAAAAOAAAAAAACAAAAAAAPAAAAAAADAAAAAAAQAAAAAAACAAAAAAARAAAAAAABAAAAAAASAAAAAAABAAAAAAATAAAAAAADAAAAAAAUAAAAAAABAAAAAAAVAAAAAAACAAAAAAAWAAAAAAAGAAMAAAAXAAAAAAACAAAAAAAYAAAAAAABAAAAAAAZAAAAAAAAAAAAAAAaAAAAAAABAAAAAAAAAAEAAAAAAAAAAAABAAEAAAACAAAAAAACAAEAAAADAAAAAAADAAEAAAAGAAMAAAAEAAEAAAADAAAAAAAFAAEAAAADAAAAAAAGAAEAAAADAAAAAAAHAAEAAAAAAAAAAAAIAAEAAAACAAAAAAAJAAEAAAACAAAAAAAKAAEAAAADAAAAAAALAAEAAAAFAAMAAAAMAAEAAAACAAAAAAANAAEAAAABAAAAAAAOAAEAAAADAAAAAAAPAAEAAAADAAAAAAAQAAEAAAADAAAAAAARAAEAAAADAAAAAAASAAEAAAAAAAAAAAATAAEAAAACAAAAAAAUAAEAAAAGAAMAAAAVAAEAAAADAAAAAAAWAAEAAAADAAAAAAAXAAEAAAACAAAAAAAYAAEAAAACAAAAAAAZAAEAAAACAAAAAAAaAAEAAAAAAAAAAAAAAAIAAAAAAAAAAAABAAIAAAADAAAAAAACAAIAAAADAAAAAAADAAIAAAADAAAAAAAEAAIAAAACAAAAAAAFAAIAAAAAAAMAAAAGAAIAAAABAAAAAAAHAAIAAAADAAAAAAAIAAIAAAABAAAAAAAJAAIAAAACAAAAAAAKAAIAAAABAAAAAAALAAIAAAAGAAMAAAAMAAIAAAAAAAMAAAANAAIAAAAAAAAAAAAOAAIAAAADAAAAAAAPAAIAAAABAAAAAAAQAAIAAAACAAAAAAARAAIAAAAAAAMAAAASAAIAAAAFAAAAAAATAAIAAAABAAAAAAAUAAIAAAABAAAAAAAVAAIAAAABAAAAAAAWAAIAAAADAAAAAAAXAAIAAAACAAAAAAAYAAIAAAADAAMAAAAZAAIAAAADAAMAAAAaAAIAAAAAAAAAAAAAAAMAAAABAAMAAAABAAMAAAAHAAIAAAACAAMAAAAHAAIAAAADAAMAAAAHAAIAAAAEAAMAAAAHAAIAAAAFAAMAAAAHAAIAAAAGAAMAAAAHAAIAAAAHAAMAAAAHAAIAAAAIAAMAAAAHAAIAAAAJAAMAAAAHAAIAAAAKAAMAAAAHAAIAAAALAAMAAAAHAAIAAAAMAAMAAAAHAAIAAAANAAMAAAAHAAIAAAAOAAMAAAAHAAIAAAAPAAMAAAAHAAIAAAAQAAMAAAAHAAIAAAARAAMAAAAHAAIAAAASAAMAAAAHAAIAAAATAAMAAAAHAAIAAAAUAAMAAAAHAAIAAAAVAAMAAAAAAAAAAAAWAAMAAAADAAAAAAAXAAMAAAABAAAAAAAYAAMAAAAEAAAAAAAZAAMAAAADAAMAAAAaAAMAAAACAAAAAAAAAAQAAAADAAAAAAABAAQAAAADAAAAAAACAAQAAAAAAAAAAAADAAQAAAAAAAMAAAAEAAQAAAABAAAAAAAFAAQAAAACAAAAAAAGAAQAAAACAAAAAAAHAAQAAAABAAAAAAAIAAQAAAAAAAAAAAAJAAQAAAAAAAMAAAAKAAQAAAADAAAAAAALAAQAAAACAAAAAAAMAAQAAAAAAAAAAAANAAQAAAACAAAAAAAOAAQAAAABAAAAAAAPAAQAAAAAAAMAAAAQAAQAAAABAAAAAAARAAQAAAABAAAAAAASAAQAAAAGAAMAAAATAAQAAAADAAAAAAAUAAQAAAAHAAIAAAAVAAQAAAADAAAAAAAWAAQAAAABAAAAAAAXAAQAAAAHAAAAAAAYAAQAAAAAAAAAAAAZAAQAAAAGAAMAAAAaAAQAAAADAAAAAAAAAAUAAAADAAAAAAABAAUAAAAAAAAAAAACAAUAAAACAAAAAAADAAUAAAACAAAAAAAEAAUAAAAAAAAAAAAFAAUAAAADAAAAAAAGAAUAAAABAAAAAAAHAAUAAAAEAAAAAAAIAAUAAAAGAAMAAAAJAAUAAAAAAAAAAAAKAAUAAAACAAAAAAALAAUAAAACAAAAAAAMAAUAAAABAAAAAAANAAUAAAADAAAAAAAOAAUAAAACAAAAAAAPAAUAAAABAAAAAAAQAAUAAAAEAAMAAAARAAUAAAADAAAAAAASAAUAAAACAAAAAAATAAUAAAABAAAAAAAUAAUAAAAHAAIAAAAVAAUAAAAAAAMAAAAWAAUAAAACAAAAAAAXAAUAAAACAAAAAAAYAAUAAAADAAAAAAAZAAUAAAADAAAAAAAaAAUAAAACAAAAAAAAAAYAAAAAAAAAAAABAAYAAAAFAAMAAAACAAYAAAAAAAAAAAADAAYAAAACAAAAAAAEAAYAAAAHAAMAAAAFAAYAAAADAAAAAAAGAAYAAAAAAAAAAAAHAAYAAAACAAAAAAAIAAYAAAAAAAMAAAAJAAYAAAAAAAAAAAAKAAYAAAABAAAAAAALAAYAAAADAAAAAAAMAAYAAAACAAAAAAANAAYAAAAAAAMAAAAOAAYAAAABAAAAAAAPAAYAAAACAAAAAAAQAAYAAAAEAAAAAAARAAYAAAAAAAAAAAASAAYAAAAAAAMAAAATAAYAAAAAAAAAAAAUAAYAAAAHAAIAAAAVAAYAAAACAAAAAAAWAAYAAAACAAAAAAAXAAYAAAAGAAMAAAAYAAYAAAACAAAAAAAZAAYAAAAAAAAAAAAaAAYAAAAAAAAAAAAAAAcAAAABAAAAAAABAAcAAAADAAAAAAACAAcAAAABAAAAAAADAAcAAAADAAAAAAAEAAcAAAABAAAAAAAFAAcAAAACAAAAAAAGAAcAAAAHAAIAAAAHAAcAAAAHAAIAAAAIAAcAAAAHAAIAAAAJAAcAAAAHAAIAAAAKAAcAAAAHAAIAAAALAAcAAAAHAAIAAAAMAAcAAAAHAAIAAAANAAcAAAAHAAIAAAAOAAcAAAAHAAIAAAAPAAcAAAAHAAIAAAAQAAcAAAAHAAIAAAARAAcAAAAHAAIAAAASAAcAAAAHAAIAAAATAAcAAAAHAAIAAAAUAAcAAAAHAAIAAAAVAAcAAAADAAAAAAAWAAcAAAAGAAMAAAAXAAcAAAABAAAAAAAYAAcAAAADAAAAAAAZAAcAAAAAAAAAAAAaAAcAAAABAAAAAAAAAAgAAAABAAAAAAABAAgAAAADAAAAAAACAAgAAAADAAAAAAADAAgAAAACAAAAAAAEAAgAAAABAAAAAAAFAAgAAAACAAAAAAAGAAgAAAAHAAIAAAAHAAgAAAABAAAAAAAIAAgAAAAGAAMAAAAJAAgAAAACAAAAAAAKAAgAAAAAAAMAAAALAAgAAAADAAAAAAAMAAgAAAADAAAAAAANAAgAAAACAAAAAAAOAAgAAAAAAAAAAAAPAAgAAAABAAAAAAAQAAgAAAAAAAMAAAARAAgAAAACAAAAAAASAAgAAAAGAAMAAAATAAgAAAABAAAAAAAUAAgAAAACAAAAAAAVAAgAAAAAAAMAAAAWAAgAAAACAAAAAAAXAAgAAAABAAAAAAAYAAgAAAAAAAAAAAAZAAgAAAADAAMAAAAaAAgAAAABAAAAAAAAAAkAAAADAAAAAAABAAkAAAADAAAAAAACAAkAAAADAAMAAAADAAkAAAAAAAAAAAAEAAkAAAADAAAAAAAFAAkAAAAAAAMAAAAGAAkAAAAHAAIAAAAHAAkAAAAAAAMAAAAIAAkAAAACAAAAAAAJAAkAAAAAAAAAAAAKAAkAAAABAAAAAAALAAkAAAACAAAAAAAMAAkAAAAHAAAAAAANAAkAAAAAAAAAAAAOAAkAAAABAAAAAAAPAAkAAAACAAAAAAAQAAkAAAACAAAAAAARAAkAAAAAAAAAAAASAAkAAAABAAAAAAATAAkAAAACAAAAAAAUAAkAAAAAAAAAAAAVAAkAAAACAAAAAAAWAAkAAAAHAAMAAAAXAAkAAAAHAAMAAAAYAAkAAAADAAAAAAAZAAkAAAAGAAMAAAAaAAkAAAAEAAAAAAAAAAoAAAABAAAAAAABAAoAAAAAAAAAAAACAAoAAAADAAMAAAADAAoAAAAGAAMAAAAEAAoAAAACAAAAAAAFAAoAAAADAAAAAAAGAAoAAAAHAAIAAAAHAAoAAAABAAAAAAAIAAoAAAABAAAAAAAJAAoAAAAAAAMAAAAKAAoAAAACAAAAAAALAAoAAAABAAAAAAAMAAoAAAADAAAAAAANAAoAAAADAAAAAAAOAAoAAAAAAAMAAAAPAAoAAAACAAAAAAAQAAoAAAABAAAAAAARAAoAAAADAAAAAAASAAoAAAAAAAAAAAATAAoAAAAAAAMAAAAUAAoAAAAGAAMAAAAVAAoAAAACAAAAAAAWAAoAAAAGAAMAAAAXAAoAAAAAAAAAAAAYAAoAAAABAAAAAAAZAAoAAAADAAAAAAAaAAoAAAAEAAAAAAAAAAsAAAAAAAAAAAABAAsAAAACAAAAAAACAAsAAAACAAAAAAADAAsAAAAGAAMAAAAEAAsAAAAAAAAAAAAFAAsAAAADAAAAAAAGAAsAAAAHAAIAAAAHAAsAAAAHAAIAAAAIAAsAAAAHAAIAAAAJAAsAAAAHAAIAAAAKAAsAAAAHAAIAAAALAAsAAAAHAAIAAAAMAAsAAAAHAAIAAAANAAsAAAAHAAIAAAAOAAsAAAAHAAIAAAAPAAsAAAAHAAIAAAAQAAsAAAAHAAIAAAARAAsAAAAHAAIAAAASAAsAAAAHAAIAAAATAAsAAAAHAAIAAAAUAAsAAAAHAAIAAAAVAAsAAAAHAAIAAAAWAAsAAAAHAAIAAAAXAAsAAAAHAAIAAAAYAAsAAAACAAMAAAAZAAsAAAACAAAAAAAaAAsAAAACAAAAAAAAAAwAAAACAAAAAAABAAwAAAACAAAAAAACAAwAAAACAAAAAAADAAwAAAAHAAAAAAAEAAwAAAAFAAAAAAAFAAwAAAACAAAAAAAGAAwAAAACAAAAAAAHAAwAAAABAAAAAAAIAAwAAAAEAAAAAAAJAAwAAAAAAAAAAAAKAAwAAAAAAAAAAAALAAwAAAAAAAMAAAAMAAwAAAACAAAAAAANAAwAAAAAAAAAAAAOAAwAAAABAAAAAAAPAAwAAAABAAAAAAAQAAwAAAABAAAAAAARAAwAAAAAAAMAAAASAAwAAAACAAAAAAATAAwAAAACAAAAAAAUAAwAAAAAAAAAAAAVAAwAAAADAAAAAAAWAAwAAAAAAAMAAAAXAAwAAAAAAAAAAAAYAAwAAAABAAAAAAAZAAwAAAAGAAAAAAAaAAwAAAADAAAAAAAAAA0AAAABAAAAAAABAA0AAAADAAAAAAACAA0AAAACAAAAAAADAA0AAAACAAAAAAAEAA0AAAAAAAAAAAAFAA0AAAACAAAAAAAGAA0AAAABAAAAAAAHAA0AAAADAAAAAAAIAA0AAAABAAAAAAAJAA0AAAACAAAAAAAKAA0AAAADAAAAAAALAA0AAAABAAAAAAAMAA0AAAABAAAAAAANAA0AAAADAAMAAAAOAA0AAAADAAMAAAAPAA0AAAAAAAAAAAAQAA0AAAABAAAAAAARAA0AAAABAAAAAAASAA0AAAAGAAMAAAATAA0AAAAAAAAAAAAUAA0AAAADAAAAAAAVAA0AAAABAAAAAAAWAA0AAAADAAAAAAAXAA0AAAABAAAAAAAYAA0AAAAAAAAAAAAZAA0AAAABAAAAAAAaAA0AAAACAAAAAAAAAA4AAAABAAAAAAABAA4AAAAEAAAAAAACAA4AAAADAAAAAAADAA4AAAAFAAAAAAAEAA4AAAAAAAAAAAAFAA4AAAAAAAAAAAAGAA4AAAABAAAAAAAHAA4AAAAAAAAAAAAIAA4AAAABAAAAAAAJAA4AAAAAAAAAAAAKAA4AAAADAAAAAAALAA4AAAABAAAAAAAMAA4AAAACAAAAAAANAA4AAAACAAAAAAAOAA4AAAACAAAAAAAPAA4AAAADAAAAAAAQAA4AAAADAAAAAAARAA4AAAAAAAAAAAASAA4AAAACAAAAAAATAA4AAAACAAAAAAAUAA4AAAABAAAAAAAVAA4AAAADAAAAAAAWAA4AAAAAAAAAAAAXAA4AAAAGAAMAAAAYAA4AAAADAAAAAAAZAA4AAAAGAAMAAAAaAA4AAAABAAAAAAA=")
+tile_set = ExtResource("4_1ey3t")
