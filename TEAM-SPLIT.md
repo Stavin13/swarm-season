@@ -1,49 +1,24 @@
-# SWARM SEASON — TEAM SPLIT (2 devs, Godot 4.8 .NET / C#)
+# SWARM SEASON — TEAM SPLIT (2 devs, Godot 4.8 / GDScript)
 
 Principle: Person A builds the GAME and emits events. Person B builds
 the FEEL and only listens. No file is edited by both people. The one
-shared file is `Events.cs`, and it changes only when both agree.
+shared file is `Events.gd`, and it changes only when both agree.
 
 ## Setup (both, H0–H0.5)
-- Install Godot 4.8 .NET (`brew install --cask godot-mono`). Use the same build on both machines.
+- Install standard Godot 4.8 (NOT the .NET build): godotengine.org/download/macos. Same version on both machines.
 - Repo: `/Volumes/data&proj/swarm-season`. The Godot project lives in `game/`.
 - `.gitignore`: `.godot/`, `bin/`, `obj/`, `._*`, `.DS_Store`
-- Register `Events.cs` as an Autoload named `Events` (Project Settings → Globals).
 - Gate: both people open the project, press F5, and see an empty window.
 
-## The contract — `game/Events.cs`
-```csharp
-using Godot;
+## The contract — `game/Events.gd`
+Already registered as Autoload `Events` in `project.godot`. Full signal list lives in the file:
+enemy_hit, enemy_killed, base_hit, commits_changed, tokens_changed, wave_started,
+wave_cleared, tower_placed, tower_flipped, injection_pending, injection_contained,
+emp_pulse, nuke_fired, game_over; reverse (UI -> gameplay): authorize_pressed,
+tower_selected, restart_pressed.
 
-public partial class Events : Node
-{
-    public static Events I { get; private set; }
-    public override void _EnterTree() => I = this;
-
-    // gameplay -> presentation
-    [Signal] public delegate void EnemyHitEventHandler(Vector2 pos, int dmg);
-    [Signal] public delegate void EnemyKilledEventHandler(string type, Vector2 pos);
-    [Signal] public delegate void BaseHitEventHandler(int dmg, int hpLeft);
-    [Signal] public delegate void CommitsChangedEventHandler(int total);
-    [Signal] public delegate void TokensChangedEventHandler(int count);
-    [Signal] public delegate void WaveStartedEventHandler(int n, string title);
-    [Signal] public delegate void WaveClearedEventHandler(int n);
-    [Signal] public delegate void TowerPlacedEventHandler(string type, Vector2 pos);
-    [Signal] public delegate void TowerFlippedEventHandler(Vector2 pos);
-    [Signal] public delegate void InjectionPendingEventHandler();
-    [Signal] public delegate void InjectionContainedEventHandler();
-    [Signal] public delegate void EmpPulseEventHandler(Vector2 pos, float radius);
-    [Signal] public delegate void NukeFiredEventHandler();
-    [Signal] public delegate void GameOverEventHandler(bool won, int commits, int towers, bool contained);
-
-    // presentation -> gameplay (the only reverse direction)
-    [Signal] public delegate void AuthorizePressedEventHandler();
-    [Signal] public delegate void TowerSelectedEventHandler(string type);
-    [Signal] public delegate void RestartPressedEventHandler();
-}
-```
-Emit: `Events.I.EmitSignal(Events.SignalName.EnemyKilled, "bug", pos);`
-Listen: `Events.I.EnemyKilled += (type, pos) => ...;`
+Emit: `Events.enemy_killed.emit("bug", pos)`
+Listen: `Events.enemy_killed.connect(_on_enemy_killed)`
 
 ## Person A — GAMEPLAY
 Owns: `World.tscn`, `scripts/game/*`
@@ -69,7 +44,7 @@ Owns: `HUD.tscn`, `Screens.tscn`, `scripts/fx/*` (FX, Audio, Background)
 ## Timeline
 | Hour     | A (gameplay)                              | B (presentation)                        | Sync                         |
 |----------|-------------------------------------------|-----------------------------------------|------------------------------|
-| H0–0.5   | Godot install, project skeleton           | Godot install, Events.cs, autoload      | agree on contract, push      |
+| H0–0.5   | Godot install, project skeleton           | Godot install, Events.gd      | agree on contract, push      |
 | H0.5–1.5 | path, 1 enemy, Firewall                   | HUD + picker on fake data               | merge: something moves + dies |
 | H1.5–3   | all towers/enemies, economy, waves 1–3    | banners, particles, shake, dmg numbers  | merge                        |
 | H3–4.5   | twist, waves 4–6, AUTHORIZE, boss         | screens, injection visuals, background  | merge: FULL RUN PLAYABLE     |
@@ -78,7 +53,7 @@ Owns: `HUD.tscn`, `Screens.tscn`, `scripts/fx/*` (FX, Audio, Background)
 | H7–7.5   | BOTH: demo rehearsal ×2 (30s arc)         |                                         | freeze                       |
 
 ## Rules
-- Edit only your own files. A change to `Events.cs` needs both people to agree.
+- Edit only your own files. A change to `Events.gd` needs both people to agree.
 - Commit small, pull often, merge at every sync row. Never merge a build that doesn't run.
 - Cut order (both): sound, upgrades, Sandbox, boss.
 - If A falls behind, B takes over the cut-list items.
