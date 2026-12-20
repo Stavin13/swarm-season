@@ -12,7 +12,11 @@ const ENEMIES := {
 	"vampire":    {tex = "enemies/vampire.png",    size = 64.0,  color = Color(0.8, 0.2, 0.9)},
 	"boss":       {tex = "enemies/boss.png",       size = 132.0, color = Color(1.0, 0.3, 0.6)},
 	"swarmlet":   {tex = "enemies/bug.png",        size = 22.0,  color = Color(0.7, 1.0, 0.5)},
+	"dario":      {tex = "enemies/dario.png",      size = 80.0,  color = Color(0.95, 0.82, 0.7)},
 }
+const HORSE_TEX := "horse.png"
+const HORSE_ICON_TEX := "horse_icon.png"
+const HORSE_SIZE := Vector2(160, 100)  # native pixels of horse.png (drawn 1:1 under nearest filter)
 
 const TOWERS := {
 	"firewall":    {tex = "towers/firewall.png",     icon = "icon_firewall.png",     name = "Firewall",     hotkey = "1"},

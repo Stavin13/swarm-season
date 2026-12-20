@@ -24,15 +24,16 @@ const ENEMIES := {
 	"vampire":    {hp = 160.0,  speed = 42.0,  reward = 25,  dmg = 3,  r = 15.0, color = Color(0.8, 0.2, 0.9)},
 	"boss":       {hp = 2400.0, speed = 22.0,  reward = 250, dmg = 10, r = 30.0, color = Color(1, 0.2, 0.3)},
 	"swarmlet":   {hp = 10.0,   speed = 70.0,  reward = 2,   dmg = 1,  r = 6.0,  color = Color(0.7, 1, 0.5)},
+	"dario":      {hp = 300.0,  speed = 38.0,  reward = 45,  dmg = 5,  r = 18.0, color = Color(0.95, 0.82, 0.7)},  # throws horses at the base
 }
 # groups spawn in parallel: [type, count, seconds between spawns]
 const WAVES := [
 	{title = "WAVE 1 — BUG SWARM", groups = [["bug", 10, 0.8]]},
 	{title = "WAVE 2 — THE SWARM GROWS", groups = [["bug", 14, 0.55], ["regression", 3, 1.5]]},
 	{title = "WAVE 3 — REGRESSIONS INCOMING", groups = [["regression", 10, 0.9], ["bug", 8, 0.6]]},
-	{title = "WAVE 4 — DEPENDENCY VAMPIRES", groups = [["bug", 12, 0.5], ["regression", 6, 1.0], ["vampire", 2, 4.0]]},
-	{title = "WAVE 5 — SUPPLY CHAIN ATTACK", groups = [["vampire", 4, 3.0], ["regression", 10, 0.8], ["bug", 16, 0.4]]},
-	{title = "WAVE 6 — THE CVE", groups = [["boss", 1, 0.0], ["bug", 20, 0.7]]},
+	{title = "WAVE 4 — DEPENDENCY VAMPIRES & DARIO", groups = [["bug", 12, 0.5], ["regression", 6, 1.0], ["vampire", 2, 4.0], ["dario", 1, 0.0]]},
+	{title = "WAVE 5 — SUPPLY CHAIN ATTACK", groups = [["vampire", 4, 3.0], ["regression", 10, 0.8], ["bug", 16, 0.4], ["dario", 2, 7.0]]},
+	{title = "WAVE 6 — THE CVE", groups = [["boss", 1, 0.0], ["bug", 20, 0.7], ["dario", 2, 8.0]]},
 ]
 
 const START_COMMITS := 120
@@ -54,11 +55,16 @@ const FLIP_SHOT_CD := 1.5
 const FLIP_SHOT_DMG := 2
 const FLIP_HEAL := 6.0          # hp/s for enemies in a flipped tower's zone
 const HIT_EVENT_EVERY := 0.25   # batch DoT into enemy_hit events
+const HORSE_CD := 5.5           # Dario throws a horse this often
+const HORSE_FIRST := 2.2        # first throw after spawning
+const HORSE_TIME := 1.15        # seconds the horse spends in the air
+const HORSE_DMG := 5            # base damage when a horse lands
 
 var path := PackedVector2Array()
 var path_cells := {}            # Vector2i -> true
 var towers := {}                # Vector2i -> tower dict
 var enemies := []               # enemy dicts
+var horses := []                # Dario's thrown horses in flight: {from, t, dur, dmg, spin}
 var spawn_queue := []           # [time, type], sorted
 var wave := 0                   # number of waves started
 var wave_t := 0.0
@@ -180,6 +186,7 @@ func authorize() -> void:
 	for t in towers.values():
 		if t.flipped:
 			hurt_tower(t, t.hp)
+	horses.clear()  # AUTHORIZE swats the horses out of the air too
 	Events.nuke_fired.emit()
 
 
@@ -249,6 +256,7 @@ func step(dt: float) -> void:
 		spawn(spawn_queue.pop_front()[1])
 	update_towers(dt)
 	update_enemies(dt)
+	update_horses(dt)
 	sweep(dt)
 	if in_wave and spawn_queue.is_empty() and enemies.is_empty() and not over:
 		in_wave = false
@@ -265,6 +273,7 @@ func spawn(type: String, parent = null) -> void:
 	var d: Dictionary = ENEMIES[type]
 	enemies.append({type = type, pos = parent.pos if parent else path[0], seg = parent.seg if parent else 1,
 		hp = d.hp, max = d.hp, slow_t = 0.0, trap_t = 0.0, emp_t = EMP_CD, brood_t = BROOD_CD,
+		horse_t = HORSE_FIRST + randf() * 1.0,
 		t = randf() * TAU, acc = 0.0, held = false, alive = true})
 
 
@@ -359,6 +368,12 @@ func update_enemies(dt: float) -> void:
 			if e.brood_t <= 0:
 				e.brood_t = BROOD_CD
 				born.append(e)
+		elif e.type == "dario":
+			if e.trap_t <= 0.0:  # a trapped Dario can't wind up
+				e.horse_t -= dt
+				if e.horse_t <= 0:
+					e.horse_t = HORSE_CD
+					throw_horse(e)
 		advance(e, d.speed * mult * dt)
 		if e.seg >= path.size():
 			e.alive = false
@@ -366,6 +381,21 @@ func update_enemies(dt: float) -> void:
 	for b in born:
 		for i in 3:
 			spawn("swarmlet", b)
+
+
+func throw_horse(e: Dictionary) -> void:
+	horses.append({from = e.pos, t = 0.0, dur = HORSE_TIME, dmg = HORSE_DMG, spin = 1.0 if randf() < 0.5 else -1.0})
+
+
+func update_horses(dt: float) -> void:
+	var j := horses.size() - 1
+	while j >= 0:
+		var h: Dictionary = horses[j]
+		h.t += dt
+		if h.t >= h.dur:
+			horses.remove_at(j)
+			hurt_base(h.dmg)
+		j -= 1
 
 
 func advance(e: Dictionary, dist: float) -> void:

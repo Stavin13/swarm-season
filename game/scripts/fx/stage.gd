@@ -14,6 +14,8 @@ var C := {}                      # World's script constants (CELL, COLS, ROWS, O
 var _tiles: Texture2D
 var _base_tex: Texture2D
 var _bullet_tex: Texture2D
+var _horse_tex: Texture2D
+var _horse_icon: Texture2D
 var _tower_tex := {}
 var _enemy_tex := {}
 var _entry_cell := Vector2i.ZERO
@@ -28,6 +30,8 @@ func setup(w: Node2D) -> void:
 	_tiles = FxAssets.tex("tiles/tileset.png")
 	_base_tex = FxAssets.tex("base_core.png")
 	_bullet_tex = FxAssets.tex("bullet.png")
+	_horse_tex = FxAssets.tex(FxAssets.HORSE_TEX)
+	_horse_icon = FxAssets.tex(FxAssets.HORSE_ICON_TEX)
 	for k in FxAssets.TOWERS:
 		_tower_tex[k] = FxAssets.tex(FxAssets.TOWERS[k].tex)
 	for k in FxAssets.ENEMIES:
@@ -192,6 +196,10 @@ func _draw() -> void:
 	for e in enemies:
 		_draw_enemy(e)
 
+	# 6b. Dario's horses in flight.
+	for h in world.horses:
+		_draw_horse(h, base_pos)
+
 	# 7. Ghost / hover feedback.
 	_draw_hover(cell)
 
@@ -283,6 +291,8 @@ func _draw_enemy(e: Dictionary) -> void:
 		var dir: Vector2 = (path[seg] - p).normalized()
 		if dir.length_squared() > 0.001:
 			p += Vector2(-dir.y, dir.x) * sin(float(e.t) * 8.0) * 14.0
+	elif type == "dario":
+		p.y += sin(float(e.t) * 7.0) * 2.5  # jaunty walk
 
 	var mod := Color.WHITE
 	if e.slow_t > 0.0:
@@ -310,6 +320,14 @@ func _draw_enemy(e: Dictionary) -> void:
 		var brood_t: float = e.brood_t
 		if brood_t < 1.0:
 			draw_arc(p, size * 0.55, 0, TAU, 40, Color(1.0, 0.4, 1.6, 0.3 + 0.3 * (1.0 - brood_t)), 3.0)
+	elif type == "dario":
+		# Wind-up: a little horse hovers over his head just before he throws it.
+		var horse_t: float = e.horse_t
+		if horse_t < 0.95 and e.trap_t <= 0.0:
+			var k: float = 1.0 - clampf(horse_t / 0.95, 0.0, 1.0)
+			draw_arc(p, size * 0.58, 0, TAU, 36, Color(1.0, 0.65, 0.3, 0.25 + 0.5 * k), 2.5)
+			if _horse_icon:
+				draw_texture_rect(_horse_icon, Rect2(p + Vector2(-22.0, -size * 0.5 - 14.0 - 28.0 + 4.0 * k), Vector2(44, 28)), false, Color(1, 1, 1, 0.55 + 0.45 * k))
 
 	if float(e.hp) < float(e.max):
 		var w := clampf(size * 0.8, 26.0, 96.0)
@@ -318,6 +336,28 @@ func _draw_enemy(e: Dictionary) -> void:
 		draw_rect(Rect2(top, Vector2(w, 5)), Color(0.03, 0.04, 0.06, 0.9))
 		var hp_col := Color(0.35, 1.0, 0.5).lerp(Color(1.0, 0.25, 0.3), 1.0 - frac)
 		draw_rect(Rect2(top + Vector2(1, 1), Vector2((w - 2) * frac, 3)), hp_col)
+
+
+func _draw_horse(h: Dictionary, base_pos: Vector2) -> void:
+	var k: float = clampf(float(h.t) / float(h.dur), 0.0, 1.0)
+	var from: Vector2 = h.from
+	var ground := from.lerp(base_pos, k)
+	var arc := sin(k * PI) * 150.0
+	var pos := ground + Vector2(0.0, -arc)
+	# Landing telegraph on the base.
+	draw_arc(base_pos, 38.0 + 18.0 * (1.0 - k), 0, TAU, 32, Color(1.0, 0.45, 0.2, 0.25 + 0.45 * k), 3.0)
+	var size := FxAssets.HORSE_SIZE
+	var ang := k * TAU * 1.4 * float(h.spin)
+	if _horse_tex:
+		draw_set_transform(Vector2(pos.x, pos.y), ang, Vector2.ONE)
+		draw_texture_rect(_horse_tex, Rect2(-size.x * 0.5, -size.y * 0.5, size.x, size.y), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_circle(pos, 22.0, Color(0.8, 0.5, 0.3))
+	# Launch puff from Dario's hands.
+	if k < 0.22:
+		var a: float = 1.0 - k / 0.22
+		draw_arc(from, 14.0 + k * 170.0, 0, TAU, 28, Color(1.0, 0.7, 0.35, a * 0.7), 2.5)
 
 
 func _draw_hover(cell: float) -> void:

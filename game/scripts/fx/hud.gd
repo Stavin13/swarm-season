@@ -51,6 +51,7 @@ var _last_info := ""
 var _time := 0.0
 var shake := 0.0
 var _kills := 0
+var _horses_seen := 0
 var _waves_survived := 0
 var _injected := false
 var _contained := false
@@ -66,6 +67,7 @@ var _quit_at_end := false
 var _skip_title := false
 var _hover_at := Vector2.INF
 var _auto_restart := false
+var _spawn_type := ""
 var _shot_done := false
 var _real_t0 := 0
 var _bot_t := 0.0
@@ -111,6 +113,8 @@ func _ready() -> void:
 		set_gameplay_visible(true)
 	else:
 		show_title()
+	if _spawn_type != "" and world and is_instance_valid(world) and world.has_method("spawn"):
+		world.spawn(_spawn_type)
 
 
 func _parse_args() -> void:
@@ -126,6 +130,8 @@ func _parse_args() -> void:
 			_skip_title = true
 		elif a == "--auto-restart":
 			_auto_restart = true
+		elif a.begins_with("--spawn="):
+			_spawn_type = a.trim_prefix("--spawn=")
 		elif a.begins_with("--hover="):
 			var xy := a.trim_prefix("--hover=").split(",")
 			if xy.size() == 2:
@@ -434,8 +440,21 @@ func _process(delta: float) -> void:
 	else:
 		alarm_tint.color.a = move_toward(alarm_tint.color.a, 0.0, delta * 0.6)
 
+	_poll_horses()
 	_update_state(paused)
 	_update_info(playing)
+
+
+# World exposes its thrown horses read-only; announce each new throw.
+func _poll_horses() -> void:
+	var cur: int = world.horses.size()
+	if cur > _horses_seen:
+		for i in range(_horses_seen, cur):
+			var h: Dictionary = world.horses[i]
+			fx.ring(h.from, Color(1.0, 0.65, 0.3), 8, 74, 0.35, 3.0)
+			fx.text(h.from + Vector2(-26, -38), "HORSE!", Color(1.6, 0.9, 0.4), 16)
+			_sfx(&"whoosh", -2.0, 0.1)
+	_horses_seen = cur
 
 
 func _update_state(paused: bool) -> void:

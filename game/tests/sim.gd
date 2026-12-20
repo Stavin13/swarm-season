@@ -8,6 +8,7 @@ func _ready() -> void:
 	ok = check("twist flips a tower at wave 4, nuke contains it", twist()) and ok
 	ok = check("zero towers: pending, next placed tower flips", pending()) and ok
 	ok = check("nuke deals 25% to boss, never kills it", boss_nuke()) and ok
+	ok = check("dario throws a horse that hits the base; authorize clears horses", dario()) and ok
 	print("SIM ", "PASS" if ok else "FAIL")
 	get_tree().quit(0 if ok else 1)
 
@@ -74,6 +75,29 @@ func pending() -> bool:
 	r = r and w2.twist_wave == 5 and not w2.twist_done
 	w.free()
 	w2.free()
+	return r
+
+
+func dario() -> bool:
+	var w := world()
+	var horse_dmg: int = int(w.get_script().get_script_constant_map()["HORSE_DMG"])
+	w.spawn("dario")
+	var saw_horse := false
+	var t := 0.0
+	while w.base_hp == 100 and t < 10.0:
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+		if not w.horses.is_empty():
+			saw_horse = true
+	var landed: bool = saw_horse and w.base_hp == 100 - horse_dmg
+	w.commits = 150
+	while w.horses.is_empty() and t < 25.0:  # wait for the next throw
+		w.step(1.0 / 60.0)
+		t += 1.0 / 60.0
+	var had_horse: bool = not w.horses.is_empty()
+	w.authorize()
+	var r: bool = landed and had_horse and w.horses.is_empty()
+	w.free()
 	return r
 
 
