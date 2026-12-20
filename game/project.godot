@@ -5,11 +5,17 @@ config/name="Swarm Season"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8")
 
+[autoload]
+
+Events="*res://Events.gd"
+Sfx="*res://scripts/fx/audio.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
 
-[autoload]
-
-Events="*res://Events.gd"
+[rendering]
+viewport/hdr_2d=true
+textures/canvas_textures/default_texture_filter=1
