@@ -91,3 +91,22 @@ DECIDE BY HOUR 1. Never switch after hour 3.
   mechanic, 4 towers max, juice > features, playable by hour 6.
 - Credits: claim the pool link the moment it's announced.
 - Original IP: invented names only, no real CVEs, no brand logos.
+
+## DESIGN DECISIONS (closed — these override anything above, both editions)
+1. APPROVER = ABILITY, not a tower. HUD button "AUTHORIZE" (bottom
+   bar): 150 commits + 1 approval token. Not placeable, never flips.
+   Clicking a placed tower = upgrade only.
+2. Nuke kills all non-boss enemies; deals 25% of boss max HP (boss is
+   never instakilled). Approval tokens: start 2, +1 per wave, CAP 3.
+3. Twist edge cases. Flip pool = Firewall, Rate Limiter, Sandbox.
+   Zero towers at wave 4 start: banner "INJECTION PENDING — the next
+   tower you place is compromised"; first tower placed within 10s
+   flips on placement. None placed in 10s: event moves to wave 5.
+   Last tower flipping is intended (nuke is the answer).
+4. "Lane" = ZONE (tower radius). Firewall stops + burns all enemies in
+   its radius (glowing barrier across path). Energy system CUT:
+   Vampire emits EMP every 6s, disabling towers in its radius for 2s
+   (towers gray, can't fire).
+5. Base HP = 100. Damage: bug 1, regression 2, vampire 3, boss 10,
+   flipped-tower shot 2. Shown as number + red flash on hit.
+6. Cut order (both editions): sound, upgrades, Sandbox, boss.

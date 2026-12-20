@@ -16,6 +16,31 @@ One sentence to the judges: "Tower defense where the enemy is
 bug swarms and the twist is your own trusted tower getting
 injected — it's my research as a game."
 
+## DESIGN DECISIONS v1.1 (finalized pre-build — governs over earlier text)
+
+1. APPROVER = HUD ABILITY, not a placed tower. Bottom-bar button
+   "AUTHORIZE": costs 150 commits + 1 approval token. Kills all
+   non-boss enemies + deals 25% of boss max HP to bosses.
+   Approval tokens: start 2, +1 per wave cleared, CAP 3.
+   The flip pool (injection twist) = Firewall, Rate Limiter,
+   Sandbox ONLY — the Approver cannot flip.
+2. TWIST EDGE CASES: zero towers at wave 4 start → banner
+   "INJECTION PENDING — the next tower you place is
+   compromised"; the first tower placed within 10s flips on
+   placement. If none placed in 10s, the event silently moves
+   to wave 5. A lone surviving tower flipping is the intended
+   drama (the nuke is the answer).
+3. TERMS: "lane" → ZONE (radius of effect on the single path).
+   "Tower energy" → CUT. DEPENDENCY VAMPIRE: every 6s emits an
+   EMP pulse that DISABLES towers in its radius for 2 seconds
+   (towers gray out, can't fire). Counterplay: kill it or keep
+   towers out of pulse range.
+4. BASE HP = 100. Damage: bug bite 1 · regression 2 · vampire
+   touch 3 · boss hit 10 · flipped-tower shot 2. Red flash on hit.
+5. CUT LIST (both editions, unified): sound FIRST, then tower
+   upgrades, then Sandbox, then the CVE Boss. Never cut: the
+   injection twist, screenshake, particles, demo arc.
+
 ## TECH CONSTRAINTS (non-negotiable, jam-proven)
 - ONE file: index.html (canvas + vanilla JS + CSS inline).
   No frameworks, no build step, no npm install. Runs by double-
@@ -29,24 +54,24 @@ injected — it's my research as a game."
   start wave, P = pause.
 
 ## CORE SYSTEMS
+(See "DESIGN DECISIONS" in GAME-SPEC-CS.md — they override this section.)
 1. Game loop: fixed-timestep update + rAF render, delta-capped.
 2. Grid: 12×7 lanes battlefield, path defined as waypoints
    (single S-curve path, enemies follow waypoints).
 3. Entities:
    TOWERS (4, placed on grid cells adjacent to path):
-     FIREWALL  — blocks its lane segment: enemies in range stop
-                 and take damage over time (wall of fire dots)
+     FIREWALL  — stops and burns all enemies within its radius
+                 (glowing barrier segment on the path)
      RATE LIMITER — slows all enemies on screen to 40% for 2s,
                  6s cooldown (pulse ring visual)
      SANDBOX   — traps ONE enemy in place for 4s, DOT while
                  trapped (cube cage visual)
-     APPROVER  — nuke: instant kill of EVERYTHING on screen,
-                 consumes 1 approval token; tokens regen 1 per
-                 wave + start with 2
+     (APPROVER moved to a HUD ability — see Decisions 1)
    ENEMIES (4):
      BUG SWARM — slow, many, low HP (the chaff wave)
      REGRESSION — fast, dodges (zigzags), medium HP
-     DEPENDENCY VAMPIRE — drains tower energy in range, high HP
+     DEPENDENCY VAMPIRE — EMP pulse every 6s disables towers
+                  in range for 2s, high HP
      THE CVE BOSS — final wave, huge HP, spawns bug swarmlets,
                     screen darkens on spawn
 4. Economy: currency = "commits". Kill = commits. Wave clear
@@ -81,11 +106,12 @@ injected — it's my research as a game."
   professional" for free.
 
 ## SCOPE DISCIPLINE — THE CUT LIST (in order, if behind)
-1. Cut upgrades (towers at base power) — keep the twist
-2. Cut Sandbox tower — Firewall + Rate Limiter + Approver is
+1. Cut sound — keep silent, juice via visuals
+2. Cut upgrades (towers at base power) — keep the twist
+3. Cut Sandbox tower — Firewall + Rate Limiter + Approver is
    enough variety
-3. Cut the CVE Boss — final wave = big regression swarm
-4. NEVER cut: the injection twist, screenshake, particles,
+4. Cut the CVE Boss — final wave = big regression swarm
+5. NEVER cut: the injection twist, screenshake, particles,
    the demo arc. Those are the entry.
 HARD RULE: by hour 6, the game must be playable start-to-finish.
 After hour 6: juice only. No new systems after hour 7.
