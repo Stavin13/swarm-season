@@ -1,0 +1,198 @@
+[gd_scene load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_2djvx"]
+[ext_resource type="Script" path="res://scripts/wave_data.gd" id="2_uvc87"]
+[ext_resource type="Script" path="res://scripts/spawn_group.gd" id="3_qdh5e"]
+
+[sub_resource type="Resource" id="Resource_50wog"]
+script = ExtResource("3_qdh5e")
+count = 8
+interval = 1.1
+
+[sub_resource type="Resource" id="Resource_1ey3t"]
+script = ExtResource("2_uvc87")
+banner = "BUG SWARM — the chaff"
+clear_bonus = 30
+groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_50wog")])
+
+[sub_resource type="Resource" id="Resource_t0hvh"]
+script = ExtResource("3_qdh5e")
+count = 14
+interval = 0.75
+
+[sub_resource type="Resource" id="Resource_kfebt"]
+script = ExtResource("3_qdh5e")
+enemy = 1
+count = 3
+interval = 1.5
+delay = 7.0
+
+[sub_resource type="Resource" id="Resource_r72dd"]
+script = ExtResource("2_uvc87")
+banner = "more bugs, and something fast"
+groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_t0hvh"), SubResource("Resource_kfebt")])
+
+[sub_resource type="Resource" id="Resource_ijn0p"]
+script = ExtResource("3_qdh5e")
+enemy = 1
+count = 10
+interval = 0.9
+
+[sub_resource type="Resource" id="Resource_jmes4"]
+script = ExtResource("3_qdh5e")
+count = 12
+interval = 0.6
+delay = 3.0
+
+[sub_resource type="Resource" id="Resource_tyxjt"]
+script = ExtResource("2_uvc87")
+banner = "REGRESSIONS INCOMING"
+clear_bonus = 50
+groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_ijn0p"), SubResource("Resource_jmes4")])
+
+[sub_resource type="Resource" id="Resource_07lms"]
+script = ExtResource("3_qdh5e")
+count = 14
+interval = 0.6
+
+[sub_resource type="Resource" id="Resource_gi8m4"]
+script = ExtResource("3_qdh5e")
+enemy = 1
+count = 6
+delay = 4.0
+
+[sub_resource type="Resource" id="Resource_cwffn"]
+script = ExtResource("3_qdh5e")
+enemy = 2
+count = 1
+delay = 8.0
+
+[sub_resource type="Resource" id="Resource_e6lid"]
+script = ExtResource("2_uvc87")
+banner = "a DEPENDENCY VAMPIRE joins"
+clear_bonus = 60
+hp_mult = 1.1
+groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_07lms"), SubResource("Resource_gi8m4"), SubResource("Resource_cwffn")])
+
+[sub_resource type="Resource" id="Resource_3g50r"]
+script = ExtResource("3_qdh5e")
+enemy = 2
+count = 2
+interval = 6.0
+delay = 2.0
+
+[sub_resource type="Resource" id="Resource_iu1m7"]
+script = ExtResource("3_qdh5e")
+enemy = 1
+count = 12
+interval = 0.7
+
+[sub_resource type="Resource" id="Resource_cywot"]
+script = ExtResource("3_qdh5e")
+count = 18
+interval = 0.45
+delay = 5.0
+
+[sub_resource type="Resource" id="Resource_vrcmr"]
+script = ExtResource("2_uvc87")
+banner = "supply-chain pressure"
+clear_bonus = 70
+hp_mult = 1.2
+groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_3g50r"), SubResource("Resource_iu1m7"), SubResource("Resource_cywot")])
+
+[sub_resource type="Resource" id="Resource_svp4f"]
+script = ExtResource("3_qdh5e")
+enemy = 3
+count = 1
+delay = 2.0
+
+[sub_resource type="Resource" id="Resource_1b0o8"]
+script = ExtResource("3_qdh5e")
+count = 20
+interval = 0.6
+
+[sub_resource type="Resource" id="Resource_w4kkx"]
+script = ExtResource("3_qdh5e")
+enemy = 1
+count = 8
+interval = 1.2
+delay = 10.0
+
+[sub_resource type="Resource" id="Resource_mhiu8"]
+script = ExtResource("2_uvc87")
+banner = "FINAL — the CVE Boss"
+clear_bonus = 0
+hp_mult = 1.25
+groups = Array[ExtResource("3_qdh5e")]([SubResource("Resource_svp4f"), SubResource("Resource_1b0o8"), SubResource("Resource_w4kkx")])
+
+[sub_resource type="Curve2D" id="Curve2D_lswbx"]
+bake_interval = 4.0
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -40, 150, 0, 0, 45, 0, 940, 150, 0, -45, 0, 0, 1000, 210, 0, 0, 0, 45, 1000, 285, 45, 0, 0, 0, 940, 345, 0, 0, -45, 0, 340, 345, 0, -45, 0, 0, 280, 405, 0, 0, 0, 45, 280, 480, -45, 0, 0, 0, 340, 540, 0, 0, 0, 0, 1130, 540)
+}
+point_count = 10
+
+[node name="Level01" type="Node2D"]
+script = ExtResource("1_2djvx")
+level_name = "Level 1 — Main Branch"
+briefing = "Build Firewalls next to the lane. Wave 4 will test your trust."
+waves = Array[ExtResource("2_uvc87")]([SubResource("Resource_1ey3t"), SubResource("Resource_r72dd"), SubResource("Resource_tyxjt"), SubResource("Resource_e6lid"), SubResource("Resource_vrcmr"), SubResource("Resource_mhiu8")])
+
+[node name="Path" type="Path2D" parent="."]
+curve = SubResource("Curve2D_lswbx")
+
+[node name="BuildSlots" type="Node2D" parent="."]
+
+[node name="Slot00" type="Marker2D" parent="BuildSlots"]
+position = Vector2(300, 95)
+
+[node name="Slot01" type="Marker2D" parent="BuildSlots"]
+position = Vector2(650, 95)
+
+[node name="Slot02" type="Marker2D" parent="BuildSlots"]
+position = Vector2(180, 205)
+
+[node name="Slot03" type="Marker2D" parent="BuildSlots"]
+position = Vector2(460, 205)
+
+[node name="Slot04" type="Marker2D" parent="BuildSlots"]
+position = Vector2(740, 205)
+
+[node name="Slot05" type="Marker2D" parent="BuildSlots"]
+position = Vector2(320, 290)
+
+[node name="Slot06" type="Marker2D" parent="BuildSlots"]
+position = Vector2(600, 290)
+
+[node name="Slot07" type="Marker2D" parent="BuildSlots"]
+position = Vector2(880, 290)
+
+[node name="Slot08" type="Marker2D" parent="BuildSlots"]
+position = Vector2(480, 400)
+
+[node name="Slot09" type="Marker2D" parent="BuildSlots"]
+position = Vector2(760, 400)
+
+[node name="Slot10" type="Marker2D" parent="BuildSlots"]
+position = Vector2(620, 485)
+
+[node name="Slot11" type="Marker2D" parent="BuildSlots"]
+position = Vector2(900, 485)
+
+[node name="Slot12" type="Marker2D" parent="BuildSlots"]
+position = Vector2(460, 600)
+
+[node name="Slot13" type="Marker2D" parent="BuildSlots"]
+position = Vector2(800, 600)
+
+[node name="Slot14" type="Marker2D" parent="BuildSlots"]
+position = Vector2(1060, 600)
+
+[node name="Slot15" type="Marker2D" parent="BuildSlots"]
+position = Vector2(1075, 248)
+
+[node name="Slot16" type="Marker2D" parent="BuildSlots"]
+position = Vector2(200, 442)
+
+[node name="Slot17" type="Marker2D" parent="BuildSlots"]
+position = Vector2(1050, 400)
