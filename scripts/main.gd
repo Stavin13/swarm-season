@@ -107,6 +107,8 @@ func _ready() -> void:
 			_screenshot_at = float(a.trim_prefix("--screenshot="))
 		elif a == "--autoplay":
 			_autoplay = true
+		elif a.begins_with("--speed="):
+			Engine.time_scale = float(a.trim_prefix("--speed="))
 	if start_level != "":
 		load_level(start_level)
 	else:
@@ -310,6 +312,7 @@ func start_wave() -> void:
 	if phase != Phase.BUILD or level == null or wave_idx + 1 >= level.waves.size():
 		return
 	wave_idx += 1
+	_log("wave %d start, commits=%d towers=%d" % [wave_idx + 1, commits, towers.size()])
 	var w: WaveData = level.waves[wave_idx]
 	spawn_queue.clear()
 	if w:
@@ -336,6 +339,7 @@ func _trigger_twist() -> void:
 			pool.append(tw)
 	if pool.is_empty():
 		pending_injection = true
+		_log("INJECTION PENDING")
 		pending_t = Defs.INJECTION_GRACE
 		hud.show_banner("INJECTION PENDING", Hud.RED, "the next tower you place is compromised", 3.0)
 		_sfx(&"alarm")
@@ -345,6 +349,7 @@ func _trigger_twist() -> void:
 
 func flip_tower(tw: Tower) -> void:
 	twist_done = true
+	_log("FLIP %s" % tw.def.name)
 	stats.injected = true
 	tw.flipped = true
 	tw.max_hp = 90.0 + 40.0 * (tw.level - 1)
@@ -361,6 +366,7 @@ func flip_tower(tw: Tower) -> void:
 
 func contain_tower(tw: Tower) -> void:
 	stats.contained = true
+	_log("CONTAINED")
 	fx.burst(tw.position, Color(2, 0.3, 0.3), 80, 300, 7, 1.0)
 	fx.burst(tw.position, Color(1.5, 1.5, 1.5), 30, 200, 4, 0.6)
 	fx.ring(tw.position, Color(1.6, 1.6, 1.6), 10, 160, 0.6, 4)
@@ -389,6 +395,7 @@ func authorize() -> void:
 		_deny("AUTHORIZE needs %d commits" % Defs.AUTHORIZE_COST)
 		return
 	commits -= Defs.AUTHORIZE_COST
+	_log("AUTHORIZE")
 	tokens -= 1
 	hud.flash_white(0.9)
 	shake = maxf(shake, 26.0)
@@ -418,7 +425,7 @@ func _process(delta: float) -> void:
 		_screenshot_at = -1.0
 		_take_screenshot()
 	if level and phase in [Phase.BUILD, Phase.WAVE] and not paused:
-		var dt := minf(delta, 0.05)
+		var dt := minf(delta, 0.05 * Engine.time_scale)
 		if _autoplay:
 			_autoplay_step()
 		_update_waves(dt)
@@ -726,6 +733,7 @@ func _check_wave_end() -> void:
 
 func _end(won: bool) -> void:
 	phase = Phase.WON if won else Phase.LOST
+	_log("END won=%s hp=%d stats=%s" % [won, base_hp, stats])
 	selected_kind = -1
 	if not won:
 		shake = 30.0
@@ -736,6 +744,8 @@ func _end(won: bool) -> void:
 	if phase == (Phase.WON if won else Phase.LOST):
 		hud.set_gameplay_visible(false)
 		hud.show_end(won, stats)
+		if OS.get_cmdline_user_args().has("--quit-at-end"):
+			get_tree().quit()
 
 
 # ======================= drawing (ghost / bullets) =======================
@@ -766,6 +776,11 @@ func _draw_ghost() -> void:
 
 # ======================= helpers =======================
 
+func _log(msg: String) -> void:
+	if _autoplay:
+		print("[%6.1fs] %s" % [_time, msg])
+
+
 func _sfx(n: StringName, vol := 0.0, jitter := 0.05) -> void:
 	var s := get_node_or_null("/root/Sfx")
 	if s:
@@ -779,7 +794,7 @@ func _take_screenshot() -> void:
 	var p := "res://screenshots/shot_%d.png" % Time.get_ticks_msec()
 	img.save_png(p)
 	print("SCREENSHOT ", ProjectSettings.globalize_path(p))
-	if OS.get_cmdline_user_args().has("--quit-after-shot"):
+	if OS.get_cmdline_user_args().has("--quit-after-shot") or OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit()
 
 

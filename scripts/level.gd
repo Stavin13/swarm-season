@@ -75,7 +75,7 @@ func _rebuild() -> void:
 	_line.width = path_width
 	var tex := Defs.tex("res://assets/textures/tiles/path.png")
 	_line.texture = tex
-	_line.default_color = Color(1, 1, 1) if tex else Color(0.16, 0.18, 0.24)
+	_line.default_color = Color(1.7, 1.7, 1.9) if tex else Color(0.16, 0.18, 0.24)
 	if path and path.curve and path.curve.point_count >= 2:
 		for p in path.curve.get_baked_points():
 			_line.add_point(path.transform * p)
