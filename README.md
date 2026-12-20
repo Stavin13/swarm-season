@@ -11,6 +11,8 @@ Open `game/project.godot` in Godot (team targets 4.8; verified on 4.5.1 too), pr
 godot --path game
 ```
 
+> **Difficulty: EXTREME.** Enemies have 2× HP and 1.2× speed, waves are larger, hits hurt more (bug 2, regression 3, vampire 5, horse 7, boss 15, Jensin 25 GPUs), the economy is tighter (lower rewards/bonuses, pricier towers), EMP/brood/horse/GPU-theft cycles are faster, and the rogue tower is tankier. Tuning lives in the `EXTREME DIFFICULTY` block at the top of `game/scripts/game/world.gd`.
+
 Your GPUs are your health (top-bar `GPUs N`). Enemies: bugs, regressions, vampires (EMP), **Dario** (throws horses at your GPUs), **Jensin** (GPU-thief boss: sends GPU chips flying out of your base), the CVE boss and its swarmlets.
 
 | Key | Action |

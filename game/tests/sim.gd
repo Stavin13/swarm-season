@@ -115,7 +115,9 @@ func honeypot() -> bool:
 		w.step(1.0 / 60.0)
 		t += 1.0 / 60.0
 	var killed: bool = w.enemies.is_empty() and w.base_hp == 100
-	var earned_ok: bool = w.commits_earned == 11  # 6 bounty + 5 bug reward
+	var cmap: Dictionary = w.get_script().get_script_constant_map()
+	var expected: int = int(cmap["TOWERS"]["honeypot"]["bounty"]) + int(cmap["ENEMIES"]["bug"]["reward"])
+	var earned_ok: bool = w.commits_earned == expected  # honeypot bounty + bug reward
 	# A Vampire survives the first spring: check that the lure drags it back down the lane.
 	w.spawn("vampire")
 	var lured := false
@@ -176,6 +178,6 @@ func boss_nuke() -> bool:
 	w.spawn("bug")
 	w.authorize()
 	w.step(1.0 / 60.0)
-	var r: bool = w.enemies.size() == 1 and w.enemies[0].type == "boss" and absf(w.enemies[0].hp - 1800.0) < 1.0
+	var r: bool = w.enemies.size() == 1 and w.enemies[0].type == "boss" and absf(w.enemies[0].hp - w.enemies[0].max * 0.75) < 1.0
 	w.free()
 	return r

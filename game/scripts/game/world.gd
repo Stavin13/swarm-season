@@ -13,60 +13,65 @@ const ORIGIN := Vector2(112, 56)  # 1056x616 grid centered; top/bottom 56px left
 # S-curve in cell coords. Enemies enter off-grid left; the base is the last point (off-grid right).
 const WAYPOINTS := [Vector2i(-1, 1), Vector2i(9, 1), Vector2i(9, 3), Vector2i(2, 3), Vector2i(2, 5), Vector2i(12, 5)]
 
+# EXTREME DIFFICULTY tuning lives in this block and the two multipliers below.
+const ENEMY_HP_MULT := 2.0      # every enemy spawns with double HP
+const ENEMY_SPEED_MULT := 1.2   # ... and walks 20% faster
+
 const TOWERS := {
-	"firewall":    {name = "Firewall",     cost = 50,  radius = 1.4, dps = 14.0, cap = 3, color = Color(1, 0.55, 0.1)},
-	"ratelimiter": {name = "Rate Limiter", cost = 80,  radius = 0.0, cd = 6.0, color = Color(0.3, 0.8, 1)},
-	"sandbox":     {name = "Sandbox",      cost = 120, radius = 1.8, dps = 18.0, trap = 4.0, color = Color(0.7, 0.4, 1)},
+	"firewall":    {name = "Firewall",     cost = 50,  radius = 1.4, dps = 12.0, cap = 3, color = Color(1, 0.55, 0.1)},
+	"ratelimiter": {name = "Rate Limiter", cost = 90,  radius = 0.0, cd = 7.0, color = Color(0.3, 0.8, 1)},
+	"sandbox":     {name = "Sandbox",      cost = 130, radius = 1.8, dps = 16.0, trap = 3.5, color = Color(0.7, 0.4, 1)},
 	# Honeypot: lures enemies back down the lane while they are in its zone, then springs for AoE + a commit bounty.
-	"honeypot":    {name = "Honeypot",     cost = 90,  radius = 1.9, cd = 9.0, pull = 58.0, dmg = 70.0, bounty = 6, color = Color(1, 0.45, 0.75)},
+	"honeypot":    {name = "Honeypot",     cost = 100, radius = 1.8, cd = 10.0, pull = 52.0, dmg = 60.0, bounty = 5, color = Color(1, 0.45, 0.75)},
 }
 const ENEMIES := {
-	"bug":        {hp = 20.0,   speed = 60.0,  reward = 5,   dmg = 1,  r = 9.0,  color = Color(0.5, 1, 0.3)},
-	"regression": {hp = 45.0,   speed = 115.0, reward = 10,  dmg = 2,  r = 11.0, color = Color(1, 0.9, 0.2)},
-	"vampire":    {hp = 160.0,  speed = 42.0,  reward = 25,  dmg = 3,  r = 15.0, color = Color(0.8, 0.2, 0.9)},
-	"boss":       {hp = 2400.0, speed = 22.0,  reward = 250, dmg = 10, r = 30.0, color = Color(1, 0.2, 0.3)},
-	"swarmlet":   {hp = 10.0,   speed = 70.0,  reward = 2,   dmg = 1,  r = 6.0,  color = Color(0.7, 1, 0.5)},
-	"dario":      {hp = 300.0,  speed = 38.0,  reward = 45,  dmg = 5,  r = 18.0, color = Color(0.95, 0.82, 0.7)},  # throws horses at the base
-	"jensin":     {hp = 1300.0, speed = 28.0,  reward = 180, dmg = 15, r = 26.0, color = Color(1.0, 0.72, 0.45)},  # GPU thief boss: steals GPUs (your HP)
+	"bug":        {hp = 20.0,   speed = 64.0,  reward = 3,   dmg = 2,  r = 9.0,  color = Color(0.5, 1, 0.3)},
+	"regression": {hp = 45.0,   speed = 125.0, reward = 6,   dmg = 3,  r = 11.0, color = Color(1, 0.9, 0.2)},
+	"vampire":    {hp = 160.0,  speed = 45.0,  reward = 15,  dmg = 5,  r = 15.0, color = Color(0.8, 0.2, 0.9)},
+	"boss":       {hp = 2600.0, speed = 24.0,  reward = 120, dmg = 15, r = 30.0, color = Color(1, 0.2, 0.3)},
+	"swarmlet":   {hp = 10.0,   speed = 80.0,  reward = 1,   dmg = 2,  r = 6.0,  color = Color(0.7, 1, 0.5)},
+	"dario":      {hp = 320.0,  speed = 40.0,  reward = 25,  dmg = 8,  r = 18.0, color = Color(0.95, 0.82, 0.7)},  # throws horses at the base
+	"jensin":     {hp = 1500.0, speed = 30.0,  reward = 80,  dmg = 25, r = 26.0, color = Color(1.0, 0.72, 0.45)},  # GPU thief boss: steals GPUs (your HP)
 }
 # groups spawn in parallel: [type, count, seconds between spawns]
 const WAVES := [
-	{title = "WAVE 1 — BUG SWARM", groups = [["bug", 10, 0.8]]},
-	{title = "WAVE 2 — THE SWARM GROWS", groups = [["bug", 14, 0.55], ["regression", 3, 1.5]]},
-	{title = "WAVE 3 — REGRESSIONS INCOMING", groups = [["regression", 10, 0.9], ["bug", 8, 0.6]]},
-	{title = "WAVE 4 — DEPENDENCY VAMPIRES & DARIO", groups = [["bug", 12, 0.5], ["regression", 6, 1.0], ["vampire", 2, 4.0], ["dario", 1, 0.0]]},
-	{title = "WAVE 5 — THE GPU THIEF", groups = [["vampire", 4, 3.0], ["regression", 10, 0.8], ["bug", 16, 0.4], ["dario", 2, 7.0], ["jensin", 1, 0.0]]},
-	{title = "WAVE 6 — THE CVE", groups = [["boss", 1, 0.0], ["bug", 20, 0.7], ["dario", 2, 8.0]]},
+	{title = "WAVE 1 — BUG SWARM", groups = [["bug", 12, 0.7]]},
+	{title = "WAVE 2 — THE SWARM GROWS", groups = [["bug", 18, 0.45], ["regression", 6, 1.1]]},
+	{title = "WAVE 3 — REGRESSIONS INCOMING", groups = [["regression", 16, 0.65], ["bug", 14, 0.45]]},
+	{title = "WAVE 4 — DEPENDENCY VAMPIRES & DARIO", groups = [["bug", 18, 0.35], ["regression", 10, 0.7], ["vampire", 4, 2.6], ["dario", 2, 6.0]]},
+	{title = "WAVE 5 — THE GPU THIEF", groups = [["vampire", 6, 2.2], ["regression", 16, 0.55], ["bug", 24, 0.3], ["dario", 3, 5.0], ["jensin", 1, 0.0]]},
+	{title = "WAVE 6 — THE CVE", groups = [["boss", 1, 0.0], ["jensin", 1, 6.0], ["dario", 3, 6.0], ["bug", 30, 0.45], ["regression", 12, 0.8]]},
 ]
 
 const START_COMMITS := 120
-const WAVE_BONUS := 25          # + 10 per wave number
+const WAVE_BONUS := 15          # + 8 per wave number
+const WAVE_BONUS_STEP := 8
 const AUTHORIZE_COST := 150
 const TOKEN_CAP := 3
 const BOSS_NUKE_FRACTION := 0.25
 const SLOW_MULT := 0.4
 const SLOW_TIME := 2.0
-const EMP_CD := 6.0
-const EMP_TIME := 2.0
-const EMP_RADIUS := 2.0 * CELL
-const BROOD_CD := 5.0           # boss spawns 3 swarmlets this often
+const EMP_CD := 4.5
+const EMP_TIME := 2.5
+const EMP_RADIUS := 2.2 * CELL
+const BROOD_CD := 3.5           # boss spawns 3 swarmlets this often
 const TWIST_WAVE := 4
 const PENDING_TIME := 10.0
-const FLIP_HP := 80.0
-const FLIP_RADIUS := 1.6 * CELL
-const FLIP_SHOT_CD := 1.5
+const FLIP_HP := 110.0
+const FLIP_RADIUS := 1.8 * CELL
+const FLIP_SHOT_CD := 1.2
 const FLIP_SHOT_DMG := 2
-const FLIP_HEAL := 6.0          # hp/s for enemies in a flipped tower's zone
+const FLIP_HEAL := 8.0          # hp/s for enemies in a flipped tower's zone
 const HIT_EVENT_EVERY := 0.25   # batch DoT into enemy_hit events
-const HORSE_CD := 5.5           # Dario throws a horse this often
-const HORSE_FIRST := 2.2        # first throw after spawning
+const HORSE_CD := 4.0           # Dario throws a horse this often
+const HORSE_FIRST := 1.8        # first throw after spawning
 const HORSE_TIME := 1.15        # seconds the horse spends in the air
-const HORSE_DMG := 5            # base damage when a horse lands
+const HORSE_DMG := 7            # base damage when a horse lands
 const HONEYPOT_LINGER := 0.9      # seconds the lure keeps dragging after an enemy leaves the zone
-const GPU_STEAL_CD := 5.0         # Jensin sends a GPU chip this often
-const GPU_STEAL_FIRST := 2.5      # first theft after spawning
-const GPU_STEAL_DMG := 3          # GPUs (base HP) lost per landed chip
-const GPU_STEAL_HEAL := 25.0      # HP Jensin repairs per stolen GPU chip
+const GPU_STEAL_CD := 4.0         # Jensin sends a GPU chip this often
+const GPU_STEAL_FIRST := 2.0      # first theft after spawning
+const GPU_STEAL_DMG := 4          # GPUs (base HP) lost per landed chip
+const GPU_STEAL_HEAL := 35.0      # HP Jensin repairs per stolen GPU chip
 const GPU_STEAL_TIME := 0.75      # seconds the chip spends flying from the base to Jensin
 const HONEYPOT_CD_STEP := 0.8     # each honeypot level cuts its spring cooldown
 const HONEYPOT_MIN_CD := 2.5
@@ -276,7 +281,7 @@ func step(dt: float) -> void:
 	sweep(dt)
 	if in_wave and spawn_queue.is_empty() and enemies.is_empty() and not over:
 		in_wave = false
-		earn(WAVE_BONUS + 10 * wave)
+		earn(WAVE_BONUS + WAVE_BONUS_STEP * wave)
 		tokens = mini(tokens + 1, TOKEN_CAP)
 		Events.tokens_changed.emit(tokens)
 		Events.wave_cleared.emit(wave)
@@ -288,7 +293,7 @@ func step(dt: float) -> void:
 func spawn(type: String, parent = null) -> void:
 	var d: Dictionary = ENEMIES[type]
 	enemies.append({type = type, pos = parent.pos if parent else path[0], seg = parent.seg if parent else 1,
-		hp = d.hp, max = d.hp, slow_t = 0.0, trap_t = 0.0, emp_t = EMP_CD, brood_t = BROOD_CD,
+		hp = d.hp * ENEMY_HP_MULT, max = d.hp * ENEMY_HP_MULT, slow_t = 0.0, trap_t = 0.0, emp_t = EMP_CD, brood_t = BROOD_CD,
 		horse_t = HORSE_FIRST + randf() * 1.0, lure = 0.0, lure_t = 0.0,
 		steal_t = GPU_STEAL_FIRST + randf() * 1.0, stolen = 0,
 		t = randf() * TAU, acc = 0.0, held = false, alive = true})
@@ -420,7 +425,7 @@ func update_enemies(dt: float) -> void:
 				if e.steal_t <= 0:
 					e.steal_t = GPU_STEAL_CD
 					steal_gpu(e)
-		advance(e, d.speed * mult * dt)
+		advance(e, d.speed * ENEMY_SPEED_MULT * mult * dt)
 		if e.seg >= path.size():
 			e.alive = false
 			hurt_base(d.dmg)

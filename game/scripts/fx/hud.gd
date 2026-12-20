@@ -282,7 +282,7 @@ func _on_wave_started(_n: int, title: String) -> void:
 func _on_wave_cleared(n: int) -> void:
 	_log_event("wave %d cleared, kills=%d" % [n, _kills])
 	_waves_survived = maxi(_waves_survived, n)
-	var bonus := int((consts.get("WAVE_BONUS", 25) as int) + 10 * n)
+	var bonus := int(consts.get("WAVE_BONUS", 15) as int) + int(consts.get("WAVE_BONUS_STEP", 8) as int) * n
 	show_banner("WAVE %d CLEARED" % n, GREEN, "+%d commits · +1 approval · SPACE for next wave" % bonus, 1.8)
 	_sfx(&"wave", -6.0)
 
